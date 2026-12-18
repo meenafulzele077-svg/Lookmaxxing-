@@ -1,0 +1,16 @@
+{
+  "name": "lookmaxing-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LookMaxing Android wrapper for the existing mobile-first website",
+  "scripts": {
+    "build:web": "node scripts/prepare-web.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}
