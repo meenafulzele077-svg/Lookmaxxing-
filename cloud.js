@@ -16,6 +16,7 @@ async function ensureSdk(){
  Cloud.sdk={app,auth,F:authM};
  authM.onAuthStateChanged(auth,async u=>{
   Cloud.user=u||null;Cloud.uid=u?u.uid:null;Cloud.status=u?'signed-in':'signed-out';
+  try{loadState()}catch(e){console.error('Local workspace load failed',e)}
   try{await Cloud.onAuth(u||null)}catch(e){console.error('Auth state handler failed',e)}
   try{render()}catch(e){}
  });
@@ -91,6 +92,29 @@ Cloud.settingsRows=()=>`<div class="card rowlist anim">
   <span class="row-val ${Cloud.user?'ok':''}">${Cloud.user?'On':'Off'} ${ic('chev-r')}</span></button></div>`;
 
 (function integrate(){
+ const baseSave=save,baseLoad=loadState;
+ save=function(){
+  if(inDemo()||!Cloud.uid){baseSave();return}
+  LS.set('lm.state.u.'+Cloud.uid,S());
+ };
+ loadState=function(){
+  if(inDemo()||!Cloud.uid){baseLoad();return}
+  const d=defaults(),key='lm.state.u.'+Cloud.uid;
+  let s=LS.get(key,null);
+  // Preserve an existing guest workspace by copying it locally when this account has no local workspace yet.
+  if(!s){
+   const guest=LS.get('lm.state.real',null);
+   if(guest&&(guest.profile||(guest.records||[]).length))s=JSON.parse(JSON.stringify(guest));
+  }
+  if(!s){App.state=d;App.migrated=false;return}
+  s.tracks=Object.assign(d.tracks,s.tracks||{});
+  s.prefs=Object.assign(d.prefs,s.prefs||{});
+  s.prefs.notif=Object.assign(d.prefs.notif,(s.prefs||{}).notif||{});
+  s.meta=Object.assign(d.meta,s.meta||{});
+  const migrated=LMTracking.migrateState(Object.assign(d,s));
+  App.state=migrated.state;App.migrated=migrated.migrated;
+  LS.set(key,App.state);
+ };
  TITLES.account='Firebase Account';
  if(!BACK_ROUTES.includes('account'))BACK_ROUTES.push('account');
  const _vs=vSettings;
