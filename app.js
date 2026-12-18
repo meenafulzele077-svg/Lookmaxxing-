@@ -274,6 +274,9 @@ function vWelcome(){const p=S().profile;
    <div class="btnrow" style="margin-top:10px">
     <button class="btn ghost" data-action="demo-toggle">Explore demo</button>
     <button class="btn ghost" data-action="welcome-reset">Start over</button></div>`
+  :window.Cloud&&window.Cloud.user?`<p class="tag" style="font-size:14px">Google account connected. Create your profile to begin.</p>
+   <button class="btn primary block" data-action="welcome-start">${ic('arrow-r')} Get Started</button>
+   <button class="btn ghost block" data-action="cloud-signout" style="margin-top:10px">Sign out</button>`
   :`<button class="btn primary block" data-action="cloud-google">${ic('shield')} Continue with Google</button>
    <button class="btn ghost block" data-action="nav" data-route="account" style="margin-top:10px">Sign in with email</button>
    <div class="hint" style="text-align:center;margin:12px 0 4px">Sign in first, then create your LookMaxing profile.</div>
