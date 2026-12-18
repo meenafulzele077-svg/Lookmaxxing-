@@ -4,7 +4,7 @@
 (() => {
  const C={cloudName:'jwjxljxm',preset:'lookmaxing_unsigned',iterations:310000};
  const V={
-  key:null,uid:null,busy:false,
+  key:null,uid:null,busy:false,uploads:new Map(),
   ready(){return !!(window.Cloud&&Cloud.uid&&Cloud.sdk&&App.mode!=='demo')},
   F(){if(!this.ready())throw Error('Sign in to your LookMaxing account first.');return Cloud.sdk.F},
   b64(a){let s='';new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s)},
@@ -32,18 +32,29 @@
   locked(){return !this.key||this.uid!==Cloud.uid},
   async upload(id,p){
    if(this.locked()||!this.ready()||!p?.blob)return false;
-   const iv=crypto.getRandomValues(new Uint8Array(12)),plain=await p.blob.arrayBuffer();
-   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,plain);
-   const f=new FormData();f.append('upload_preset',C.preset);f.append('public_id','lm_'+Cloud.uid+'_'+id);
-   f.append('file',new Blob([cipher],{type:'application/octet-stream'}),id+'.enc');
-   const res=await fetch('https://api.cloudinary.com/v1_1/'+C.cloudName+'/raw/upload',{method:'POST',body:f});
-   const data=await res.json();if(!res.ok)throw Error(data.error?.message||'Cloudinary upload failed: '+res.status);
-   const F=this.F(),rec=S().records.find(r=>Object.values(r.photos||{}).includes(id));await F.setDoc(this.ref('photoAssets',id),{v:1,publicId:data.public_id,secureUrl:data.secure_url,iv:this.b64(iv),contentType:p.blob.type||'image/jpeg',bytes:p.blob.size||plain.byteLength,date:p.date||rec?.date||null,view:p.view||null,scope:p.scope||rec?.scope||null,name:p.name||null,updatedAt:Date.now(),deleted:false});
-   return true;
+   const pending=this.uploads.get(id);if(pending)return pending;
+   const task=(async()=>{
+    const iv=crypto.getRandomValues(new Uint8Array(12)),plain=await p.blob.arrayBuffer();
+    const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,plain);
+    const f=new FormData();f.append('upload_preset',C.preset);f.append('public_id','lm_'+Cloud.uid+'_'+id);
+    f.append('file',new Blob([cipher],{type:'application/octet-stream'}),id+'.enc');
+    const res=await fetch('https://api.cloudinary.com/v1_1/'+C.cloudName+'/raw/upload',{method:'POST',body:f});
+    const data=await res.json();if(!res.ok)throw Error(data.error?.message||'Cloudinary upload failed: '+res.status);
+    const F=this.F(),rec=S().records.find(r=>Object.values(r.photos||{}).includes(id));
+    await F.setDoc(this.ref('photoAssets',id),{v:1,publicId:data.public_id,secureUrl:data.secure_url,iv:this.b64(iv),contentType:p.blob.type||'image/jpeg',bytes:p.blob.size||plain.byteLength,date:p.date||rec?.date||null,view:p.view||null,scope:p.scope||rec?.scope||null,name:p.name||null,updatedAt:Date.now(),deleted:false});
+    return true;
+   })();
+   this.uploads.set(id,task);
+   try{return await task}finally{if(this.uploads.get(id)===task)this.uploads.delete(id)}
   },
   async restore(id,m){
-   const r=await fetch(m.secureUrl);if(!r.ok)throw Error('Encrypted photo download failed.');
-   const cipher=await r.arrayBuffer(),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:this.un64(m.iv)},this.key,cipher);
+   let url;try{url=new URL(m.secureUrl)}catch(_){throw Error('Invalid encrypted photo URL.')}
+   if(url.protocol!=='https:'||url.hostname!=='res.cloudinary.com'||!url.pathname.includes('/raw/upload/'))throw Error('Photo URL is not an approved Cloudinary raw asset.');
+   if(Number(m.bytes||0)>30*1024*1024)throw Error('Photo exceeds the 30 MB restore limit.');
+   const r=await fetch(url.href,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('Encrypted photo download failed.');
+   const cipher=await r.arrayBuffer();if(cipher.byteLength>30*1024*1024+16)throw Error('Encrypted photo exceeds the restore limit.');
+   const iv=this.un64(m.iv);if(iv.byteLength!==12)throw Error('Invalid photo encryption metadata.');
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},this.key,cipher);
    const blob=new Blob([plain],{type:m.contentType||'image/jpeg'});
    await oldPut(id,blob,{date:m.date,view:m.view,scope:m.scope||'day',size:m.bytes||blob.size,name:m.name||'restored-photo'});
    if(m.date&&m.view){const rec=S().records.find(x=>x.date===m.date&&x.scope===(m.scope||'day'));if(rec){rec.photos=rec.photos||{};rec.photos[m.view]=id}}
@@ -61,11 +72,11 @@
     toast('Photo sync complete · '+uploaded+' uploaded · '+restored+' restored · '+failed+' failed.','info');
    }finally{this.busy=false}
   },
-  async deleted(ids){if(!this.ready())return;const F=this.F();for(const id of ids){try{const r=this.ref('photoAssets',id),s=await F.getDoc(r);if(s.exists())await F.setDoc(r,{...s.data(),deleted:true,updatedAt:Date.now()})}catch(e){console.warn('Photo deletion metadata failed',id,e)}}}
+  async deleted(ids){if(!this.ready())return;const F=this.F();for(const id of ids){const pending=this.uploads.get(id);if(pending){try{await pending}catch(_){}}try{const r=this.ref('photoAssets',id),s=await F.getDoc(r);if(s.exists())await F.setDoc(r,{...s.data(),deleted:true,updatedAt:Date.now()})}catch(e){console.warn('Photo deletion metadata failed',id,e)}}}
  };
  window.LMPhotoCloud=V;
  const oldAuth=Cloud.onAuth;
- Cloud.onAuth=async function(u){if(!u){V.key=null;V.uid=null}return oldAuth.call(Cloud,u)};
+ Cloud.onAuth=async function(u){if(!u||(V.uid&&V.uid!==u.uid)){V.key=null;V.uid=null}return oldAuth.call(Cloud,u)};
  A['photo-unlock']=async()=>{try{await V.unlock()}catch(e){toast(e.message||'Photo vault failed.','error')}};
  const oldPut=putPhoto;
  putPhoto=async function(id,blob,meta){await oldPut(id,blob,meta);if(V.locked())return;try{await V.upload(id,{blob,...meta})}catch(e){console.warn(e);toast('Photo saved locally; cloud upload will retry when you unlock the vault.','info')}};

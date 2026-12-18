@@ -14,8 +14,10 @@ users/{uid}/history/{runId}         {name, days, start, end, outcome, achieved, 
 users/{uid}/settings/prefs          {sound, accent, motion, slideInterval, pinnedNote, views[],
                                      notif:{master,quotes,reminders,progress,offers,time}, updatedAt}
 users/{uid}/meta/{docId}            permitted by rules; not written by current code
+users/{uid}/photoVault/config       PBKDF2 salt + encrypted verification value; no recovery password
+users/{uid}/photoAssets/{photoId}   encrypted Cloudinary asset URL + IV + photo metadata; ciphertext lives in Cloudinary
 
-`photos` holds local IndexedDB IDs only (strings). No image bytes, no base64, no blobs.
+`dayRecords/sessionRecords.photos` hold local IndexedDB IDs only (strings). Original image bytes remain in IndexedDB. Encrypted ciphertext is uploaded to Cloudinary; Firestore stores only the per-user metadata and vault verification record.
 Document ID equals the date for dayRecords/sessionRecords; rules enforce this.
 
 ## Local storage map

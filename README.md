@@ -1,40 +1,45 @@
 # LookMaxing
 
-Local-first habit + photo-journal tracker. Vanilla HTML/CSS/JS, no bundler or runtime npm dependencies.
+Mobile-first, local-first progress tracker built with vanilla HTML/CSS/JavaScript. No bundler or runtime npm dependencies.
 
-## Run
+## Run locally
 ```sh
 node --check app.js
 node --check cloud.js
 node --check photo-cloud.js
-node test/tracking.test.js
-node test/sync.test.js
+node --test test/*.test.js
 node server.js
 ```
 
-## Firebase
-Project: `lookmaxxing-b34c6`.
+## Current implementation
+- Phase 1–2: local tracking, shared Daily/active Challenge chain, independent Unlimited chain, IndexedDB photo storage, progress gallery and JSON data backup.
+- Phase 3: Firebase email/Google authentication and owner-scoped Firestore sync are implemented in source. Live authentication, deployed rules, offline recovery and two-account isolation still require acceptance testing.
+- Phase 4: encrypted Cloudinary photo backup code is present. Photo files are encrypted in the browser with AES-GCM before raw upload; Firestore stores owner-scoped vault parameters and metadata. The photo vault is a separate action from normal account sync.
+- PWA and Android packaging are not implemented in this branch.
 
-Deploy rules after reviewing them:
+## Firebase
+Project: `lookmaxxing-b34c6`. The web config is public client configuration, not a secret. Access control depends on Firebase Authentication and correctly deployed Firestore rules.
+
+Review and publish rules only after checking the Firebase project:
 ```sh
 firebase deploy --only firestore:rules --project lookmaxxing-b34c6
 ```
+Do not assume the rules in this repository are already deployed.
 
-## Encrypted Cloudinary photo backup (new branch)
+## Encrypted photo backup
 - Cloud name: `jwjxljxm`; unsigned preset: `lookmaxing_unsigned`.
-- Browser encrypts each original with AES-256-GCM before sending it to Cloudinary as a raw asset.
-- Key is derived locally from a Photo Recovery Password using PBKDF2-SHA-256; the password is never sent to Firebase or Cloudinary.
-- Firestore stores only vault verification parameters and encrypted-photo metadata.
-- The same recovery password is required on another device to decrypt and restore originals.
-- Unlock from Settings → Photo vault & data → Unlock / sync photo vault.
-- HTTPS hosting is required for Web Crypto.
+- Browser-side PBKDF2-SHA256 derives an AES-256-GCM key from the Photo Recovery Password.
+- The password is not sent to Firebase or Cloudinary. Losing it makes the encrypted cloud photos unrecoverable.
+- Cloudinary receives encrypted raw assets; Firestore stores the verification parameters and per-photo metadata under the signed-in user's UID.
+- Restore accepts only HTTPS Cloudinary raw-asset URLs and enforces the app's 30 MB per-photo limit.
+- Photo backup is not automatically equivalent to normal Firestore sync. Sign in, then unlock/sync the photo vault on each device with the same recovery password.
+- The current deletion path tombstones Firestore metadata. It does **not** physically delete the Cloudinary asset; old encrypted assets may remain stored.
+- An unsigned upload preset is public by design. Restrict its allowed formats, maximum file size, fixed folder and overwrite behaviour in Cloudinary. Never put the Cloudinary API secret in browser code or GitHub.
 
-## Important deployment checks / limitations
-1. Confirm the Cloudinary unsigned preset allows **raw** uploads and has an appropriate maximum file size. Do not change it to signed or expose an API secret in browser code.
-2. Deploy the updated Firestore rules before testing.
-3. Cloudinary assets are encrypted but currently use public delivery URLs; only ciphertext is exposed. Treat the recovery password as irreplaceable.
-4. Deletion currently tombstones Firestore metadata; it does **not** physically delete old Cloudinary raw assets. A trusted Admin API cleanup task is still required for physical deletion.
-5. Verify upload and cross-device restore on two real devices before relying on cloud backup. The live Firebase/Cloudinary path has not yet been device-tested.
-6. PWA installation, offline service worker, Android packaging, and remote asset cleanup remain future phases.
+## Verification status
+- User-reported Node suite: 60 tests passed across `test/tracking.test.js` and `test/sync.test.js`.
+- There are currently no dedicated automated photo-vault integration tests.
+- Live Firebase auth/rules and Cloudinary upload + cross-device restore have not been independently verified on two devices.
+- Do not treat cloud photo backup as the only copy until those real-device checks pass.
 
-The existing local IndexedDB photo vault remains the source of truth when cloud backup is locked or unavailable.
+See [CURRENT-STATUS.md](CURRENT-STATUS.md) for the latest branch status and remaining acceptance checks.

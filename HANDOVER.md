@@ -1,3 +1,5 @@
+> HISTORICAL SNAPSHOT: This document predates the current Cloudinary photo-vault branch state. For current implementation and verification status, see [CURRENT-STATUS.md](CURRENT-STATUS.md).
+
 # LookMaxing — Technical Handover
 
 Source of truth: the working tree at this commit. Planned work is NOT described as done.

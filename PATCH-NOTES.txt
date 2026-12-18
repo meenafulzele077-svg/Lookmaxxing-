@@ -1,3 +1,5 @@
+HISTORICAL SNAPSHOT: This report describes the earlier Phase 3-only bundle. See CURRENT-STATUS.md for current branch status.
+
 LOOKMAXING — PATCHED SOURCE RELEASE
 Build date: 2026-12-18
 

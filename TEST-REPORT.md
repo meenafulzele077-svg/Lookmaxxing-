@@ -1,3 +1,5 @@
+> HISTORICAL SNAPSHOT: This document predates the current Cloudinary photo-vault branch state. For current implementation and verification status, see [CURRENT-STATUS.md](CURRENT-STATUS.md).
+
 # LookMaxing — Test Report (provenance-explicit)
 
 Nothing here was executed by the authoring assistant (no device/tool access).

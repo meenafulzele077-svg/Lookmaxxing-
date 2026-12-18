@@ -250,7 +250,7 @@ function vAccount(){
    <button class="btn ghost block" type="button" data-action="cloud-google" style="margin-top:10px">${ic('spark')} Continue with Google</button>
    <button class="btn soft sm" type="button" data-action="cloud-reset" style="margin-top:10px">Forgot password? Email reset</button>
   </form></div>
-  <div class="encourage anim">${ic('info')}<div><b>Photos stay on this device</b><span>Only records, goals, notes and settings sync. Photo binaries arrive in Phase 4.</span></div></div>${footer()}`;
+  <div class="encourage anim">${ic('info')}<div><b>Photo backup is separate</b><span>Unlock the encrypted photo vault from Photo Vault & Data. Records and settings use the normal account sync.</span></div></div>${footer()}`;
  return `<div class="card anim"><div class="profile-head"><span class="avatar-lg">${esc((u.email||'U')[0].toUpperCase())}</span>
   <div><b>${esc(u.email||'Google account')}</b><span>uid ${esc(u.uid.slice(0,10))}… · workspace ${esc(Cloud.ws())}</span></div></div>
   <div class="kv" style="margin-top:10px"><span>${ic('db')}Status</span><b>${Cloud.status}</b></div>
@@ -274,7 +274,7 @@ function vSync(){const q=LMSync.coalesce(Cloud.outbox).length;const errs=Cloud.e
   ${!navigator.onLine?`<p class="hint" style="margin-top:10px">Offline: changes are queued locally and sync when you reconnect.</p>`:''}
   ${Cloud.status==='error'?`<p class="hint" style="margin-top:10px;color:var(--bad)">If permission-denied: publish firestore.rules from Termux and confirm you are signed in.</p>`:''}</div>
  <div class="card anim"><div class="sect-title">${ic('shield')}Recovery on another device</div>
-  <p class="hint">Sign in with the same account on another browser/device → Pull restores profile, goals, day/session records, notes, history and settings. Photo binaries remain device-local until Phase 4.</p></div>
+  <p class="hint">Sign in with the same account on another device to restore records and settings. Photos sync separately through the encrypted photo vault; unlock it with the same Photo Recovery Password on each device.</p></div>
  <div class="card anim"><div class="sect-title">${ic('info')}Recent runtime errors</div>
   ${errs.length?errs.slice().reverse().map(e=>`<div style="border-bottom:1px dashed var(--line);padding:8px 0">
    <b style="font-size:12px">${esc(e.msg)}</b>
