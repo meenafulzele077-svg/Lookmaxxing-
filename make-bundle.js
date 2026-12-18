@@ -2,8 +2,8 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const root=__dirname;
 
-const BASE=['index.html','styles.css','app.js','tracking.js','sync.js','cloud.js','photo-cloud.js',
- 'firebase-config.js','server.js','firestore.rules','firebase.json','.firebaserc'];
+const BASE=['index.html','styles.css','app.js','tracking.js','cloud.js','photo-cloud.js',
+ 'firebase-config.js','server.js','.firebaserc'];
 function fileList(){
  const out=BASE.filter(f=>fs.existsSync(path.join(root,f)));
  const td=path.join(root,'test');
@@ -22,17 +22,12 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,12);
 
 /* ---------- fix markers: proves which build is actually on disk ---------- */
 const MARKERS=[
- ['sync.js',/function\s+sig\s*\(/,'signature-based change detection'],
- ['sync.js',/deletedAt\?0:/,'tombstoned days stay invisible'],
- ['cloud.js',/appM\s*,\s*authM\s*,\s*fsM/,'all THREE Firebase modules loaded'],
- ['cloud.js',/removeEventListener\(\s*['"]hashchange['"]/,'hashchange listener rebound'],
- ['cloud.js',/uidWS/,'session-gated workspace access'],
- ['cloud.js',/applyGuest/,'hard sign-out teardown'],
- ['cloud.js',/curKeys/,'delete-loop baseline pruning'],
- ['index.html',/src="sync\.js"/,'sync.js wired'],
- ['index.html',/src="cloud\.js"/,'cloud.js wired']
-,
- ['index.html',/src="photo-cloud\.js"/,'photo-cloud.js wired']
+ ['cloud.js',/firebase-auth\\.js/,'Firebase Authentication module'],
+ ['cloud.js',/createUserWithEmailAndPassword/,'email/password account creation'],
+ ['photo-cloud.js',/AES-GCM/,'AES-GCM photo encryption'],
+ ['photo-cloud.js',/migrateLegacy/,'safe legacy photo migration'],
+ ['photo-cloud.js',/lookmaxing_unsigned/,'Cloudinary unsigned preset configured'],
+ ['index.html',/src="photo-cloud\\.js"/,'photo storage module loaded']
 ];
 function markerReport(){
  const lines=['===== FIX MARKERS (present = latest build) ====='];
