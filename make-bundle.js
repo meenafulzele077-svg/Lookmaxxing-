@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const root=__dirname;
 
-const BASE=['index.html','styles.css','app.js','tracking.js','sync.js','cloud.js',
+const BASE=['index.html','styles.css','app.js','tracking.js','sync.js','cloud.js','photo-cloud.js',
  'firebase-config.js','server.js','firestore.rules','firebase.json','.firebaserc'];
 function fileList(){
  const out=BASE.filter(f=>fs.existsSync(path.join(root,f)));
@@ -31,6 +31,8 @@ const MARKERS=[
  ['cloud.js',/curKeys/,'delete-loop baseline pruning'],
  ['index.html',/src="sync\.js"/,'sync.js wired'],
  ['index.html',/src="cloud\.js"/,'cloud.js wired']
+,
+ ['index.html',/src="photo-cloud\.js"/,'photo-cloud.js wired']
 ];
 function markerReport(){
  const lines=['===== FIX MARKERS (present = latest build) ====='];
