@@ -6,8 +6,11 @@ window.Cloud=Cloud;
 const CDNV='https://www.gstatic.com/firebasejs/10.12.2/';
 const inDemo=()=>App.mode==='demo';
 
+let sdkPromise=null;
 async function ensureSdk(){
  if(Cloud.sdk)return Cloud.sdk;
+ if(sdkPromise)return sdkPromise;
+ sdkPromise=(async()=>{
  const [appM,authM]=await Promise.all([
   import(CDNV+'firebase-app.js'),import(CDNV+'firebase-auth.js')]);
  const app=appM.getApps().length?appM.getApp():appM.initializeApp(window.LM_FIREBASE_CONFIG);
@@ -21,6 +24,8 @@ async function ensureSdk(){
   try{render()}catch(e){}
  });
  return Cloud.sdk;
+ })();
+ try{return await sdkPromise}catch(e){sdkPromise=null;throw e}
 }
 Cloud.err=e=>{
  const c=(e&&e.code)||'';
