@@ -11,7 +11,9 @@ const files = [
   'tracking.js',
   'cloud.js',
   'photo-cloud.js',
-  'firebase-config.js'
+  'firebase-config.js',
+  'notifications.js',
+  'OneSignalSDKWorker.js'
 ];
 
 fs.rmSync(out, { recursive: true, force: true });
