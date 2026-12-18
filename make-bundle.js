@@ -22,12 +22,12 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,12);
 
 /* ---------- fix markers: proves which build is actually on disk ---------- */
 const MARKERS=[
- ['cloud.js',/firebase-auth\\.js/,'Firebase Authentication module'],
+ ['cloud.js',/firebase-auth/,'Firebase Authentication module'],
  ['cloud.js',/createUserWithEmailAndPassword/,'email/password account creation'],
  ['photo-cloud.js',/AES-GCM/,'AES-GCM photo encryption'],
  ['photo-cloud.js',/migrateLegacy/,'safe legacy photo migration'],
  ['photo-cloud.js',/lookmaxing_unsigned/,'Cloudinary unsigned preset configured'],
- ['index.html',/src="photo-cloud\\.js"/,'photo storage module loaded']
+ ['index.html',/src="photo-cloud"/,'photo storage module loaded']
 ];
 function markerReport(){
  const lines=['===== PHONE-ONLY ARCHITECTURE MARKERS ====='];
