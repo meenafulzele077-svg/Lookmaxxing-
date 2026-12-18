@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto');
 const root=__dirname;
-const BASE=['index.html','styles.css','app.js','tracking.js','sync.js','cloud.js','firebase-config.js',
- 'server.js','firestore.rules','firebase.json','.firebaserc','README.md','HANDOVER.md','EXCLUDED.md'];
+const BASE=['index.html','styles.css','app.js','tracking.js','sync.js','cloud.js','photo-cloud.js','firebase-config.js',
+ 'server.js','firestore.rules','firebase.json','.firebaserc','README.md','CURRENT-STATUS.md','REMAINING-WORK.md','TEST-REPORT.md','HANDOVER.md','EXCLUDED.md'];
 function srcFiles(){const o=BASE.filter(f=>fs.existsSync(path.join(root,f)));
  const td=path.join(root,'test');
  if(fs.existsSync(td))fs.readdirSync(td).filter(f=>f.endsWith('.js')).sort().forEach(f=>o.push('test/'+f));
