@@ -274,7 +274,9 @@ function vWelcome(){const p=S().profile;
    <div class="btnrow" style="margin-top:10px">
     <button class="btn ghost" data-action="demo-toggle">Explore demo</button>
     <button class="btn ghost" data-action="welcome-reset">Start over</button></div>`
-  :`<button class="btn primary block" data-action="welcome-start">Get Started ${ic('arrow-r')}</button>
+  :`<button class="btn primary block" data-action="cloud-google">${ic('shield')} Continue with Google</button>
+   <button class="btn ghost block" data-action="nav" data-route="account" style="margin-top:10px">Sign in with email</button>
+   <div class="hint" style="text-align:center;margin:12px 0 4px">Sign in first, then create your LookMaxing profile.</div>
    <button class="btn ghost block" data-action="demo-toggle" style="margin-top:10px">${ic('spark')} Explore with sample data</button>`}
   <div class="feats">
    <div class="feat">${ic('check')}3 tracking modes</div>
