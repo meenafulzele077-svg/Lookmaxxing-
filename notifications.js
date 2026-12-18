@@ -44,7 +44,7 @@ async function getFirestore(){
  try{return await firestorePromise}catch(e){firestorePromise=null;throw e}
 }
 async function savePreferences(prefs){
- if(!window.Cloud||!Cloud.uid)return;
+ if(!window.Cloud||!Cloud.uid)throw new Error('Sign in to your LookMaxing account to sync notification settings.');
  const {db,F}=await getFirestore();
  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
  const data={
@@ -107,14 +107,14 @@ if(window.Cloud){
  if(Cloud.user)setUser(Cloud.user);
 }
 if(typeof A!=='undefined'){
- const oldEnable=A['notif-enable'];
  A['notif-enable']=()=>window.LMNotifications.enable().catch(e=>toast(e.message||'Could not enable notifications.','error'));
  A['notif-test']=()=>window.LMNotifications.test();
  const oldSave=A['notif-save'];
  A['notif-save']=()=>{
   if(oldSave)oldSave();
   const prefs=window.App&&App.state&&App.state.prefs?App.state.prefs.notif:null;
-  if(prefs)savePreferences(prefs).then(()=>toast('Notification preferences synced to your account.','success'))
+  if(!prefs)return;
+  savePreferences(prefs).then(()=>toast('Notification preferences synced to your account.','success'))
    .catch(e=>toast('Saved on this phone, but cloud sync failed: '+(e.message||'unknown error'),'error'));
  };
 }
