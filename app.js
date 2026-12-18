@@ -679,25 +679,28 @@ function vGoals(){const tr=S().tracks;const ci=challengeInfo();const lock=ci.sta
     <option value="60" ${tr.challenge.days===60?'selected':''}>60 days</option></select>
    ${lock?'<p class="hint">Length is locked during a run — restart the challenge to change it.</p>':''}</div>`)+
  card('unlimited','<p class="hint" style="margin-bottom:12px">Unlimited logs one session per day; the target stays at 1. Fully independent of Daily/Challenge.</p>')+footer()}
-function vData(){return `<div class="card anim"><div class="sect-title">${ic('shield')}Encrypted cloud photo backup</div>
-  <p class="hint">Photos are encrypted on this device before upload. Use the same Photo Recovery Password on another device to restore them. If you lose it, encrypted cloud photos cannot be recovered.</p>
-  <button class="btn primary block" data-action="photo-unlock">${ic('shield')} Unlock / sync photo vault</button>
-  <p class="hint" style="margin-top:10px">Firebase sign-in required · Cloudinary stores encrypted files only · Recovery password is not saved.</p></div>
- <div class="card anim"><div class="sect-title">${ic('db')}Private photo vault</div>
-  <div class="kv"><span>${ic('image')}Photos stored</span><b id="photoCount">…</b></div>
-  <div class="kv"><span>${ic('shield')}Space used (app total)</span><b id="storVal">…</b></div>
+function vData(){return `<div class="card anim"><div class="sect-title">${ic('shield')}Encrypted Cloudinary photo storage</div>
+  <p class="hint">Photos are encrypted on this phone before upload. Cloudinary stores ciphertext only. Firebase is used for sign-in only; it does not store your progress or photo index.</p>
+  <div class="btnrow"><button class="btn primary" data-action="nav" data-route="account">${ic('shield')} Firebase account</button>
+   <button class="btn ghost" data-action="photo-migrate">${ic('upload')} Migrate old photos</button></div>
+  <p class="hint" style="margin-top:10px">Existing photos are kept on this phone until each encrypted upload and local index save are verified. The encryption key stays on this phone. Clearing app/browser data or uninstalling can make cloud photos unrecoverable.</p></div>
+ <div class="card anim"><div class="sect-title">${ic('db')}Photo vault</div>
+  <div class="kv"><span>${ic('image')}Photos indexed</span><b id="photoCount">…</b></div>
+  <div class="kv"><span>${ic('shield')}Local app storage</span><b id="storVal">…</b></div>
   <div class="storage-bar"><i id="storBar" style="width:2%"></i></div>
-  <p class="hint">Originals are kept exactly as captured — no upscaling, no recompression. Download any original from its full-screen view.</p></div>
+  <p class="hint">Photo bytes are downloaded and decrypted in memory when viewed. Original files are not kept in the local photo database after successful migration.</p></div>
  <div class="card anim"><div class="sect-title">${ic('download')}Backup & restore</div>
-  <p class="hint" style="margin-bottom:12px">Export saves goals, records, notes & settings as JSON. Photo files stay in the device vault — download key originals separately from the gallery.</p>
+  <p class="hint" style="margin-bottom:12px">Export saves goals, records, notes and settings as JSON. It does not export photos or the phone-only encryption key. This is not a cross-device recovery system.</p>
   <div class="btnrow"><button class="btn primary" data-action="export">${ic('download')} Export backup</button>
    <button class="btn ghost" data-action="import-trigger">${ic('upload')} Import backup</button></div></div>
+ <div class="card anim"><div class="sect-title">${ic('info')}Cloud photo deletion</div>
+  <p class="hint">Removing a photo here deletes its local index and references. Cloudinary copies are not remotely deleted yet; secure remote deletion requires a trusted server endpoint.</p></div>
  <div class="card anim"><div class="sect-title">${ic('spark')}Sample data</div>
   <p class="hint" style="margin-bottom:12px">Demo mode is a separate sandbox with generated sample photos — your real data is untouched.</p>
   <button class="btn ${App.mode==='demo'?'danger':'soft'} block" data-action="demo-toggle">
    ${App.mode==='demo'?ic('x')+' Exit demo — back to my data':ic('spark')+' Explore demo with sample data'}</button></div>
  <div class="card danger-zone anim"><div class="sect-title">${ic('trash')}Danger zone</div>
-  <p class="hint" style="margin-bottom:12px">Erase this ${App.mode==='demo'?'demo':'real'} space: profile, records, notes and the photo vault. You get a short undo window.</p>
+  <p class="hint" style="margin-bottom:12px">Erase this ${App.mode==='demo'?'demo':'real'} space: profile, records, notes and local photo index. Cloudinary copies are not remotely deleted by this action.</p>
   <button class="btn danger block" data-action="reset-open">${ic('trash')} Reset ${App.mode==='demo'?'demo':'all'} data</button></div>
  ${footer()}`}
 async function fillStorage(){try{const ps=await allPhotos();
@@ -822,7 +825,7 @@ async function doImport(file){try{const text=await file.text();const data=JSON.p
   toast('Backup imported.','success',{label:'Undo',fn:runUndo})},false)}
  catch(e){toast('Could not read that JSON file.','error')}}
 function resetOpen(){openModal(`<h3>${ic('trash')}Reset ${App.mode==='demo'?'demo':'all'} data</h3>
-  <p class="sub">This erases the profile, every record, notes and all vault photos in this space. Type <b>RESET</b> to confirm.</p>
+  <p class="sub">This erases the profile, records, notes and local photo index. Cloudinary copies are not remotely deleted. Type <b>RESET</b> to confirm.</p>
   <div class="field"><input class="input" id="resetText" data-inp="reset-text" placeholder="Type RESET" autocomplete="off"></div>
   <button class="btn danger block" id="resetBtn" data-action="reset-run" disabled>${ic('trash')} Erase everything</button>`)}
 async function resetRun(){const snap=JSON.parse(JSON.stringify(S()));const mode=App.mode;
@@ -920,7 +923,7 @@ const A={
  'cal-next':()=>{App.ui.calM++;if(App.ui.calM>11){App.ui.calM=0;App.ui.calY++}render()},
  'open-day':t=>openDay(t.dataset.date),
  'day-delete':t=>{const date=t.dataset.date;const tr=S().activeTrack;const r=recFor(tr,date);if(!r)return;
-  confirmModal('Delete this entry?',`${fmtLong(date)} · ${r.count} ${esc(goalOf(tr).unit)} and its photos will be removed.`,'Delete',()=>{
+  confirmModal('Delete this entry?',`${fmtLong(date)} · ${r.count} ${esc(goalOf(tr).unit)} and its local photo references will be removed. Encrypted Cloudinary copies remain.`,'Delete',()=>{
    const snap=JSON.parse(JSON.stringify(r));const idx=S().records.indexOf(r);
    const orphans=Object.values(r.photos||{}).filter(p=>p&&!usedPhotoIds(r.id).has(p));
    S().records.splice(idx,1);save();render();schedulePurge(orphans);
@@ -1046,7 +1049,7 @@ const A={
  about:()=>openModal(`<svg class="about-logo" viewBox="0 0 100 100"><use href="#i-crown"/></svg>
   <h3 style="justify-content:center">LookMaxing</h3>
   <p class="sub" style="text-align:center">v1.1.0 · shared dayRecords · local-first</p>
-  <div class="kv"><span>${ic('shield')}Photos</span><b>Original quality, device-only</b></div>
+  <div class="kv"><span>${ic('shield')}Photos</span><b>Encrypted Cloudinary storage</b></div>
   <div class="kv"><span>${ic('db')}Records & settings</span><b>On-device storage</b></div>
   <div class="kv"><span>${ic('check')}Scoring / comparisons</span><b>None. Ever.</b></div>
   <p class="hint" style="text-align:center;margin-top:12px">Progress, not perfection. The only baseline that matters is your own yesterday.</p>`),
