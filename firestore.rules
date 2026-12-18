@@ -37,12 +37,18 @@ service cloud.firestore {
     }
 
     match /users/{uid}/vault/{documentId} {
-      allow read, create, update, delete: if signedInAs(uid)
+      allow read, delete: if signedInAs(uid)
+        && documentId == "recovery";
+      allow create, update: if signedInAs(uid)
         && documentId == "recovery"
-        && (
-          !("ownerUid" in request.resource.data)
-          || request.resource.data.ownerUid == uid
-        );
+        && request.resource.data.keys().hasOnly([
+          "salt", "wrappedKey", "iv", "kdf", "iterations",
+          "version", "updatedAt"
+        ])
+        && request.resource.data.salt is string
+        && request.resource.data.wrappedKey is string
+        && request.resource.data.iv is string
+        && request.resource.data.kdf == "PBKDF2-SHA-256";
     }
 
     match /{document=**} {
