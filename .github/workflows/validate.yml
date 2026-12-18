@@ -38,3 +38,6 @@ jobs:
         run: |
           ! grep -n 'sync.js' index.html
           ! grep -n 'firebase-firestore' cloud.js photo-cloud.js index.html
+          ! grep -n 'GoogleAuthProvider' cloud.js
+          grep -q 'migrateLegacy' photo-cloud.js
+          grep -q 'AES-GCM' photo-cloud.js
