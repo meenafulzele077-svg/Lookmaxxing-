@@ -1137,7 +1137,7 @@ const I={
   const okType=(file.type&&file.type.startsWith('image/'))||/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name);
   if(!okType)return toast('Please choose an image file.','error');
   if(file.size>30*1024*1024)return toast('Image is over 30 MB — pick a smaller original.','error');
-  try{const pid=uid('p');await putPhoto(pid,file,{date:d.date,view:slot,size:file.size,name:file.name});
+  try{const pid=uid('p');await putPhoto(pid,file,{date:d.date,view:slot,scope:LMTracking.scopeOf(d.track),size:file.size,name:file.name});
    const old=d.photos[slot];d.photos[slot]=pid;
    if(old&&!usedPhotoIds().has(old)&&old!==pid)schedulePurge([old]);
    $('#slots').innerHTML=slotsHTML(d);fillPhotos($('#slots'));
