@@ -38,15 +38,15 @@
    f.append('file',new Blob([cipher],{type:'application/octet-stream'}),id+'.enc');
    const res=await fetch('https://api.cloudinary.com/v1_1/'+C.cloudName+'/raw/upload',{method:'POST',body:f});
    const data=await res.json();if(!res.ok)throw Error(data.error?.message||'Cloudinary upload failed: '+res.status);
-   const F=this.F();await F.setDoc(this.ref('photoAssets',id),{v:1,publicId:data.public_id,secureUrl:data.secure_url,iv:this.b64(iv),contentType:p.blob.type||'image/jpeg',bytes:p.blob.size||plain.byteLength,date:p.date||null,view:p.view||null,name:p.name||null,updatedAt:Date.now(),deleted:false});
+   const F=this.F(),rec=S().records.find(r=>Object.values(r.photos||{}).includes(id));await F.setDoc(this.ref('photoAssets',id),{v:1,publicId:data.public_id,secureUrl:data.secure_url,iv:this.b64(iv),contentType:p.blob.type||'image/jpeg',bytes:p.blob.size||plain.byteLength,date:p.date||rec?.date||null,view:p.view||null,scope:p.scope||rec?.scope||null,name:p.name||null,updatedAt:Date.now(),deleted:false});
    return true;
   },
   async restore(id,m){
    const r=await fetch(m.secureUrl);if(!r.ok)throw Error('Encrypted photo download failed.');
    const cipher=await r.arrayBuffer(),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:this.un64(m.iv)},this.key,cipher);
    const blob=new Blob([plain],{type:m.contentType||'image/jpeg'});
-   await oldPut(id,blob,{date:m.date,view:m.view,size:m.bytes||blob.size,name:m.name||'restored-photo'});
-   if(m.date&&m.view){const rec=S().records.find(x=>x.date===m.date&&x.scope!=='unlimited')||S().records.find(x=>x.date===m.date&&x.scope==='unlimited');if(rec){rec.photos=rec.photos||{};rec.photos[m.view]=id}}
+   await oldPut(id,blob,{date:m.date,view:m.view,scope:m.scope||'day',size:m.bytes||blob.size,name:m.name||'restored-photo'});
+   if(m.date&&m.view){const rec=S().records.find(x=>x.date===m.date&&x.scope===(m.scope||'day'));if(rec){rec.photos=rec.photos||{};rec.photos[m.view]=id}}
   },
   async sync(){
    if(this.locked()||!this.ready()||this.busy)return;
