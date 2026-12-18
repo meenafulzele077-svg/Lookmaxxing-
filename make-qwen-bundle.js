@@ -7,7 +7,7 @@ const files = [
   'index.html', 'styles.css', 'app.js', 'tracking.js', 'cloud.js',
   'photo-cloud.js', 'notifications.js', 'firebase-config.js',
   'firestore.rules', 'firebase.json', '.firebaserc',
-  'OneSignalSDKWorker.js', 'package.json', 'server.js',
+  'OneSignalSDKWorker.js', 'package.json', 'server.js',\n  'make-bundle.js', 'make-handover.js', 'make-qwen-bundle.js',
   'scripts/prepare-hosting.js', 'scripts/prepare-web.js',
   'test/tracking.test.js',
   '.github/workflows/validate.yml',
