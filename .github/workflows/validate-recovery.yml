@@ -1,4 +1,4 @@
-name: Validate recovery backend foundation
+name: Validate Spark recovery foundation
 
 on:
   push:
@@ -27,15 +27,13 @@ jobs:
           node --check photo-cloud.js
           node --check tracking.js
           node --check firebase-config.js
-          node --check functions/index.js
       - name: Run existing tests
         run: node --test test/*.test.js
-      - name: Verify recovery backend guardrails
+      - name: Verify Spark-only security rules
         run: |
-          grep -q 'collectionGroup.*photos' functions/index.js
-          grep -q "schedule: 'every 15 minutes'" functions/index.js
-          grep -q "resource_type: 'raw'" functions/index.js
-          grep -q 'CLOUDINARY_API_SECRET' functions/index.js
+          ! grep -q 'onSchedule' functions/index.js 2>/dev/null || exit 1
           ! grep -q 'CLOUDINARY_API_SECRET' cloud.js photo-cloud.js firebase-config.js
           grep -q 'match /users/{uid}/state/{documentId}' firestore.rules
           grep -q 'match /users/{uid}/photos/{photoId}' firestore.rules
+          grep -q 'match /users/{uid}/vault/{documentId}' firestore.rules
+          ! grep -q '"functions"' firebase.json
