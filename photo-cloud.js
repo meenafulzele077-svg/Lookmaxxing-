@@ -24,18 +24,13 @@
   });
   return dbPromise;
  }
- async function tx(store,mode,fn){
+ async function getMeta(id){
   const d=await openDB();
   return new Promise((resolve,reject)=>{
-   const t=d.transaction(store,mode),s=t.objectStore(store);
-   let result;
-   try{result=fn(s)}catch(e){reject(e);return}
-   t.oncomplete=()=>resolve(result&&result.result!==undefined?result.result:result);
-   t.onerror=()=>reject(t.error);
-   t.onabort=()=>reject(t.error||new Error('Local vault transaction aborted'));
+   const r=d.transaction('photos').objectStore('photos').get(id);
+   r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);
   });
  }
- async function getMeta(id){return tx('photos','readonly',s=>{const r=s.get(id);return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error)})})}
  async function putMeta(meta){const d=await openDB();return new Promise((resolve,reject)=>{
   const t=d.transaction('photos','readwrite');t.objectStore('photos').put(meta);
   t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('Photo index write aborted'));
