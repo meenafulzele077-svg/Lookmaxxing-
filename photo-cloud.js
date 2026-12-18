@@ -76,7 +76,7 @@
  };
  window.LMPhotoCloud=V;
  const oldAuth=Cloud.onAuth;
- Cloud.onAuth=async function(u){if(!u||(V.uid&&V.uid!==u.uid)){V.key=null;V.uid=null}return oldAuth.call(Cloud,u)};
+ Cloud.onAuth=async function(u){if(!u||(V.uid&&V.uid!==u.uid)){V.key=null;V.uid=null;V.uploads.clear()}return oldAuth.call(Cloud,u)};
  A['photo-unlock']=async()=>{try{await V.unlock()}catch(e){toast(e.message||'Photo vault failed.','error')}};
  const oldPut=putPhoto;
  putPhoto=async function(id,blob,meta){await oldPut(id,blob,meta);if(V.locked())return;try{await V.upload(id,{blob,...meta})}catch(e){console.warn(e);toast('Photo saved locally; cloud upload will retry when you unlock the vault.','info')}};
