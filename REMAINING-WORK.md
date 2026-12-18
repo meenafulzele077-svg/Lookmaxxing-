@@ -1,44 +1,25 @@
-> HISTORICAL SNAPSHOT: This document predates the current Cloudinary photo-vault branch state. For current implementation and verification status, see [CURRENT-STATUS.md](CURRENT-STATUS.md).
+# LookMaxing — remaining work
 
-# LookMaxing — Remaining work (ordered)
+## P0 — validate website refactor
+1. Run `node --check app.js`, `node --check cloud.js`, `node --check photo-cloud.js`, `node --check tracking.js`.
+2. Run `node --test test/*.test.js`.
+3. Verify Firebase Console has Email/Password enabled and the site domain is authorized.
+4. Verify Cloudinary unsigned preset `lookmaxing_unsigned`: raw uploads allowed, fixed folder, 30 MB maximum and overwrite disabled.
+5. Test auth and photo upload/migration on the actual phone. Preserve existing originals if any migration step fails.
 
-## P0 — restore Phase 3 (blocks everything cloud)
-1. Apply the delivered fix package (full file replacements): sync.js, cloud.js, test/sync.test.js.
-   Verify markers afterwards: `function sig(`, `appM,authM,fsM`, `removeEventListener('hashchange'`,
-   `uidWS`, `applyGuest`, `curKeys`.
-2. Republish rules: `firebase deploy --only firestore:rules` and capture "released ruleset".
-3. Re-run Phase 3 acceptance A–F (auth, rules isolation, offline queue, conflict, recovery,
-   non-destructive linking) and record real output.
+## P1 — finish photo-vault correctness
+1. Add browser-level tests for IndexedDB CryptoKey persistence, AES-GCM encrypt/decrypt, failed-upload retention and successful migration.
+2. Add a trusted server-side Cloudinary deletion endpoint before describing remote deletion as supported.
+3. Verify storage behavior after app restart and in the eventual Capacitor WebView.
+4. Update backup/import/reset acceptance around local-only photo metadata and key loss.
 
-## P1 — correctness hardening after the fix lands
-4. Add `date` to tombstone/delete payloads so first-write deletes satisfy rules.
-5. Add a rules test path (emulator or scripted two-account probe) — currently manual only.
-6. Consider App Check / API-key referrer restriction before any public hosting.
+## P2 — website release
+1. Decide and configure static website hosting.
+2. Test on the Android browser and the Capacitor WebView target.
+3. Do not claim photos are recoverable after clearing app data; there is deliberately no recovery path.
 
-## P2 — Phase 4 Cloudinary (NOT STARTED)
-7. Create cloud + unsigned upload preset (restricted: formats, max size, fixed folder, no overwrite).
-8. Implement client-side AES-GCM encryption of original bytes; upload as resource_type=raw.
-9. Store per-photo wrapped key under the owner's Firestore path; never expose API secret.
-10. Implement crypto-shred deletion (delete key + local blob + mapping) and replacement flow.
-11. Migrate existing local-only photos; add cloud-backed retrieval + decrypt-for-display.
-
-## P3 — Phase 5 PWA (NOT STARTED)
-12. manifest.webmanifest + icons + service worker offline shell; install prompt; update flow.
-13. Backup/restore hardening: photo-inclusive export option, conflict-aware import.
-
-## P4 — Phase 6 Android (NOT STARTED)
-14. Capacitor shell; local notifications for daily reminders (no server, no Blaze).
-15. CI build (GitHub Actions) to produce an APK without a heavy Termux toolchain.
-
-## Known bugs carried into handover
-B1 Firestore module discarded in ensureSdk (all auth/sync dead)
-B2 stale hashchange listener → account/sync routes throw
-B3 sign-out does not clear account workspace (privacy)
-B4 timestamp-only diff misses most local edits
-B5 tombstoned days resurrect
-B6 delete-op loop from unpruned baseline
-B7 retryDelay(-Infinity) when outbox empty
-B8 flush/pull no-op before ensureSdk
-B9 no re-render after pull/link on other routes
-B10 inflated conflict counter
-B11 delete payload missing `date`
+## P3 — Android APK
+1. Add Capacitor dependencies and Android project.
+2. Add GitHub Actions workflow to build a debug APK on a cloud runner.
+3. Validate APK on the user's phone.
+4. Add release signing only when a private keystore can be safely managed in GitHub Actions secrets.
