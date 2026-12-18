@@ -1,104 +1,23 @@
-# LookMaxing — Data & Security Rules
+# LookMaxing — storage and security design
 
-## Firestore tree (owner-scoped; photos NEVER stored)
-users/{uid}                         profile: name, height, updatedAt, deviceId, date, deletedAt
-users/{uid}/goals/{track}           track = daily | challenge | unlimited
-                                    daily/unlimited: {goal:{title,target,unit}, updatedAt, deviceId}
-                                    challenge: {goal, days, start, id, status, recorded, updatedAt, deviceId}
-users/{uid}/dayRecords/{YYYY-MM-DD} shared Daily + active challenge chain
-                                    {date, count, photos:{front,left,right}, lighting, note,
-                                     updatedAt, deviceId, deletedAt}
-users/{uid}/sessionRecords/{date}   Unlimited chain (independent), same shape
-users/{uid}/notes/{noteId}          {title, body, author, updatedAt, deviceId, deletedAt}
-users/{uid}/history/{runId}         {name, days, start, end, outcome, achieved, updatedAt, deviceId}
-users/{uid}/settings/prefs          {sound, accent, motion, slideInterval, pinnedNote, views[],
-                                     notif:{master,quotes,reminders,progress,offers,time}, updatedAt}
-users/{uid}/meta/{docId}            permitted by rules; not written by current code
+## Remote services
+### Firebase Authentication
+Email/password identity only. The app does not write user progress, photo metadata or keys to Firestore or any other Firebase database.
 
-`photos` holds local IndexedDB IDs only (strings). No image bytes, no base64, no blobs.
-Document ID equals the date for dayRecords/sessionRecords; rules enforce this.
+### Cloudinary
+Stores encrypted photo ciphertext as raw assets. The client uses the unsigned upload preset `lookmaxing_unsigned` in cloud `jwjxljxm`. The API secret must never appear in client code.
 
-## Local storage map
-localStorage
-  lm.mode                    'real' | 'demo'
-  lm.state.real              guest workspace state (schema v2)
-  lm.state.demo              demo sandbox state
-  lm.state.u.<uid>           per-account workspace state
-  lm.deviceId                stable per-install id used for conflict tie-break
-  lm.outbox.<workspace>      pending sync ops
-  lm.cursors.<uid>           per-collection incremental pull cursors
-  lm.linked.<uid>            first-link dialog completed flag
-  lm.snapshot.<ws>.<ts>      pre-merge / pre-reset safety snapshot
-  lm.errors                  last 12 runtime errors (message + stack)
-IndexedDB
-  db lm-photos-real / lm-photos-demo, store 'photos', keyPath 'id'
-  {id, blob(original bytes), date, view, size, name}
+## Phone-local data
+- `localStorage`: progress records, goals, profile, notes, preferences and app mode.
+- Legacy IndexedDB `lm-photos-<mode>`: existing original photo blobs awaiting migration; successful migration deletes each original only after verified upload and local metadata save.
+- IndexedDB `lm-photo-cloud-<mode>`: local photo index and non-exportable AES-GCM CryptoKey.
+- Photo bytes are transiently held in memory during encryption, upload, download and decryption. New real-mode originals are not persisted locally after upload.
 
-## State schema v2 (records use scope, not track)
-records[]: {id, scope:'day'|'unlimited', date, count, photos{}, lighting, note, ts, updatedAt?, deletedAt?}
-Migration v1→v2 (tracking.js migrateState): daily+challenge records collapse into one `day`
-record per date (front photo preserved, side photos absorbed, max count, latest ts);
-unlimited records become scope 'unlimited'. Idempotent.
+## Encryption
+A random 256-bit AES-GCM key is generated on this phone and stored as a non-extractable CryptoKey in IndexedDB. Each photo uses a fresh 96-bit IV. Ciphertext alone is uploaded. The key and metadata are not synchronized or exported.
 
-## Security rules (firestore.rules, verbatim)
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid
-                   && request.resource.data.updatedAt is number;
-      match /goals/{track} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid
-                     && request.resource.data.updatedAt is number;
-      }
-      match /dayRecords/{date} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid
-                     && request.resource.data.updatedAt is number
-                     && request.resource.data.count is number
-                     && request.resource.data.count >= 0
-                     && date == request.resource.data.date;
-      }
-      match /sessionRecords/{date} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid
-                     && request.resource.data.updatedAt is number
-                     && request.resource.data.count is number
-                     && date == request.resource.data.date;
-      }
-      match /notes/{noteId} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid
-                     && request.resource.data.updatedAt is number
-                     && request.resource.data.title is string;
-      }
-      match /history/{runId} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid
-                     && request.resource.data.updatedAt is number;
-      }
-      match /settings/{docId} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid
-                     && request.resource.data.updatedAt is number;
-      }
-      match /meta/{docId} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow write: if request.auth != null && request.auth.uid == uid;
-      }
-    }
-    match /{document=**} { allow read, write: if false; }
-  }
-}
+## Deliberate single-device limitation
+Clearing app/browser storage or uninstalling can destroy the only copy of the key and index. Encrypted Cloudinary files cannot then be restored. There is no recovery password, Firestore metadata, second-device restore or cross-device sync.
 
-## Rules notes for the incoming developer
-- Owner-only subtree + default deny. No admin/role paths exist.
-- Every write must carry numeric updatedAt; day/session writes must carry matching `date` and
-  numeric `count` (day count >= 0).
-- Deletes are tombstone writes (set merge:true), not deleteDoc, so incremental cursors see them.
-  The current delete payload omits `date`; it passes only because merge retains the existing
-  document's date. Add `date` to delete payloads for correctness on first-write deletes.
-- No composite index required: inequality and orderBy are both on `updatedAt`.
-- Publication status: UNVERIFIED. Publish with `firebase deploy --only firestore:rules`.
+## Deletion limitation
+Deleting a photo removes its local index and local references. The remote Cloudinary asset is not physically deleted by the current client. A trusted server-side endpoint holding the Cloudinary API secret is required for secure remote deletion.

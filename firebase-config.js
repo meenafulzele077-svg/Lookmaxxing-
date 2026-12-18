@@ -1,5 +1,5 @@
-/* Public Firebase WEB identifiers (safe in frontend). Security = Auth + Firestore Rules.
-   measurementId intentionally omitted: Analytics is OFF (Spark/quota + minimal deps). */
+/* Public Firebase WEB identifiers (safe in frontend). Firebase is used for Authentication only.
+   No Firestore or Analytics runtime is included. */
 window.LM_FIREBASE_CONFIG = {
   apiKey: "AIzaSyBF7y-M8qYJW0Ew-92TtG-4LaRIYlSalT0",
   authDomain: "lookmaxxing-b34c6.firebaseapp.com",
