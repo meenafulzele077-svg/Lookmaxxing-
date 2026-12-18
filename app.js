@@ -617,7 +617,7 @@ function vNotifications(){if(!App.ui.notifDraft)App.ui.notifDraft=JSON.parse(JSO
   <span class="box">${ic('check')}</span>${title}<small style="margin-left:auto;color:var(--muted);font-weight:500">${sub||''}</small></div>`;
  return `<div class="card anim">
   <div class="switchrow" style="padding-top:0"><div><b style="font-size:16px">Enable Notifications</b>
-   <span>In-app reminders are active now. System push arrives with the Android app.</span></div>
+   <span>Browser push can arrive even when the website is closed, if permission is allowed.</span></div>
    <button class="toggle ${d.master?'on':''}" data-action="notif-master" aria-label="Master toggle"></button></div>
   <div class="divider"></div>
   <div class="sect-title" style="font-size:14px">${ic('bell')}Notify me about</div>
@@ -628,10 +628,12 @@ function vNotifications(){if(!App.ui.notifDraft)App.ui.notifDraft=JSON.parse(JSO
    ${line('offers','Challenges & offers','new runs')}
    <div class="field" style="margin-top:14px"><label>Preferred time</label>
     <input class="input" type="time" id="notifTime" data-inp="notif-time" value="${esc(d.time)}"></div></div>
+  <button class="btn primary block" data-action="notif-enable" style="margin-top:12px">${ic('bell')} Enable browser push notifications</button>
+  <p class="hint" id="pushStatus" style="margin:8px 0">Push permission has not been requested on this browser.</p>
   <div class="btnrow" style="margin-top:8px">
-   <button class="btn ghost" data-action="notif-test">${ic('bell')} Send test</button>
+   <button class="btn ghost" data-action="notif-test">${ic('bell')} Show test notification</button>
    <button class="btn primary" data-action="notif-save">${ic('check')} Save Settings</button></div></div>
- <div class="encourage anim">${ic('info')}<div><b>How reminders work today</b><span>Open the app after your preferred time and an unlogged day triggers a reminder banner and bell dot. Nothing is sent to any server.</span></div></div>
+ <div class="encourage anim">${ic('info')}<div><b>About notifications</b><span>Push delivery uses a browser notification service. Your notification preferences sync to your signed-in Firebase account; your progress data remains on this phone.</span></div></div>
  ${footer()}`}
 function vSettings(){const p=S().profile;const n=S().prefs.notif;
  return `<div class="card anim"><div class="profile-head">
