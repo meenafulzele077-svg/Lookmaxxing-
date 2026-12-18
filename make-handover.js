@@ -26,7 +26,7 @@ const MARK=[['cloud.js',/firebase-auth\\.js/,'Firebase Auth only'],
 const man=['LOOKMAXING MANIFEST  '+new Date().toISOString(),''];
 list.concat(['HANDOVER-CODE.txt']).forEach(f=>{const b=fs.readFileSync(path.join(root,f));
  man.push(f+'  bytes='+b.length+'  sha256='+sha(b))});
-man.push('','FIX MARKERS (PRESENT = Phase 3 fix applied)');
+man.push('','FIX MARKERS (PRESENT = phone-only photo architecture markers)');
 MARK.forEach(([f,re,l])=>{const p=path.join(root,f);
  man.push((fs.existsSync(p)&&re.test(fs.readFileSync(p,'utf8'))?'PRESENT  ':'MISSING  ')+f+' — '+l)});
 fs.writeFileSync(path.join(root,'MANIFEST.txt'),man.join('\n'));
