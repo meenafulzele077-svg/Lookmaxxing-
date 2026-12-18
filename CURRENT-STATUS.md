@@ -26,4 +26,4 @@ Branch: `feature/cloudinary-encrypted-photo-vault`
 6. Keep an independent local/exported copy until the above checks pass.
 
 ## Source bundle
-The repository contains `lookmaxing-source-handover.zip` and a source tree. The branch source files are the working source of truth; generated handover reports may describe an earlier snapshot.
+The repository contains `lookmaxing-source-handover.zip`, but that archive is the earlier handover snapshot and has not been regenerated after the latest source fixes. The branch source files are the current source of truth; generated handover reports may describe an earlier snapshot.

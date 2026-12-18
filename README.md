@@ -42,4 +42,4 @@ Do not assume the rules in this repository are already deployed.
 - Live Firebase auth/rules and Cloudinary upload + cross-device restore have not been independently verified on two devices.
 - Do not treat cloud photo backup as the only copy until those real-device checks pass.
 
-See [CURRENT-STATUS.md](CURRENT-STATUS.md) for the latest branch status and remaining acceptance checks.
+The uploaded `lookmaxing-source-handover.zip` is the earlier handover snapshot and has not been regenerated after the latest source fixes. Use the branch files as the current source of truth. See [CURRENT-STATUS.md](CURRENT-STATUS.md) for remaining acceptance checks.
