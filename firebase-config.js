@@ -10,3 +10,6 @@ window.LM_FIREBASE_CONFIG = {
 };
 
 
+
+// Public OneSignal App ID. Fill this after creating a Web Push app in OneSignal.
+window.LM_ONESIGNAL_APP_ID = "";
