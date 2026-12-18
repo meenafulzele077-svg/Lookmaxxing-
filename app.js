@@ -679,7 +679,11 @@ function vGoals(){const tr=S().tracks;const ci=challengeInfo();const lock=ci.sta
     <option value="60" ${tr.challenge.days===60?'selected':''}>60 days</option></select>
    ${lock?'<p class="hint">Length is locked during a run — restart the challenge to change it.</p>':''}</div>`)+
  card('unlimited','<p class="hint" style="margin-bottom:12px">Unlimited logs one session per day; the target stays at 1. Fully independent of Daily/Challenge.</p>')+footer()}
-function vData(){return `<div class="card anim"><div class="sect-title">${ic('db')}Private photo vault</div>
+function vData(){return `<div class="card anim"><div class="sect-title">${ic('shield')}Encrypted cloud photo backup</div>
+  <p class="hint">Photos are encrypted on this device before upload. Use the same Photo Recovery Password on another device to restore them. If you lose it, encrypted cloud photos cannot be recovered.</p>
+  <button class="btn primary block" data-action="photo-unlock">${ic('shield')} Unlock / sync photo vault</button>
+  <p class="hint" style="margin-top:10px">Firebase sign-in required · Cloudinary stores encrypted files only · Recovery password is not saved.</p></div>
+ <div class="card anim"><div class="sect-title">${ic('db')}Private photo vault</div>
   <div class="kv"><span>${ic('image')}Photos stored</span><b id="photoCount">…</b></div>
   <div class="kv"><span>${ic('shield')}Space used (app total)</span><b id="storVal">…</b></div>
   <div class="storage-bar"><i id="storBar" style="width:2%"></i></div>
