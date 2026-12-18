@@ -70,16 +70,16 @@ async function loadPreferences(uid){
  if(typeof render==='function')render();
 }
 async function setUser(user){
- if(!configured())return;
- try{
-  const OneSignal=await getOneSignal();
-  if(user&&user.uid){
-   await OneSignal.login(user.uid);
-   try{await loadPreferences(user.uid)}catch(e){console.warn('Could not load notification preferences',e)}
-  }else{
-   await OneSignal.logout();
+ if(user&&user.uid){
+  try{await loadPreferences(user.uid)}catch(e){console.warn('Could not load notification preferences',e)}
+  if(configured()){
+   try{const OneSignal=await getOneSignal();await OneSignal.login(user.uid)}
+   catch(e){console.warn('Push identity setup is waiting for configuration',e)}
   }
- }catch(e){console.warn('Push identity setup is waiting for configuration or permission',e)}
+ }else if(configured()){
+  try{const OneSignal=await getOneSignal();await OneSignal.logout()}
+  catch(e){console.warn('Push sign-out sync failed',e)}
+ }
 }
 async function enable(){
  const OneSignal=await getOneSignal();
