@@ -1,0 +1,40 @@
+name: Validate LookMaxing website
+
+on:
+  push:
+    branches:
+      - feature/cloudinary-encrypted-photo-vault
+  pull_request:
+    branches:
+      - feature/cloudinary-encrypted-photo-vault
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check cloud.js
+          node --check photo-cloud.js
+          node --check tracking.js
+          node --check firebase-config.js
+          node --check server.js
+          node --check make-bundle.js
+          node --check make-handover.js
+      - name: Run tracking tests
+        run: node --test test/*.test.js
+      - name: Ensure obsolete cloud sync is not loaded
+        run: |
+          ! grep -n 'sync.js' index.html
+          ! grep -n 'firebase-firestore' cloud.js photo-cloud.js index.html
