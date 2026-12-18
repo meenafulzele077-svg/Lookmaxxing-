@@ -11,39 +11,38 @@ service cloud.firestore {
     }
 
     match /users/{uid}/photos/{photoId} {
-      allow read: if signedInAs(uid);
+      allow read, delete: if signedInAs(uid)
+        && resource.data.ownerUid == uid;
       allow create: if signedInAs(uid)
         && request.resource.data.keys().hasOnly([
           "ownerUid", "photoId", "publicId", "secureUrl", "iv",
           "contentType", "bytes", "date", "view", "scope", "name",
-          "createdAt", "status", "purgeAt", "deletedAt"
+          "createdAt", "version"
         ])
         && request.resource.data.ownerUid == uid
         && request.resource.data.photoId == photoId
         && request.resource.data.publicId is string
         && request.resource.data.publicId.size() > 0
-        && request.resource.data.status == "active"
-        && request.resource.data.purgeAt == null
-        && request.resource.data.deletedAt == null;
+        && request.resource.data.secureUrl is string
+        && request.resource.data.iv is string;
       allow update: if signedInAs(uid)
+        && resource.data.ownerUid == uid
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.photoId == photoId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(["status", "purgeAt", "deletedAt"])
-        && resource.data.status in ["active", "trash"]
-        && request.resource.data.status in ["active", "trash"]
+          .hasOnly([
+            "publicId", "secureUrl", "iv", "contentType", "bytes",
+            "date", "view", "scope", "name", "createdAt", "version"
+          ]);
+    }
+
+    match /users/{uid}/vault/{documentId} {
+      allow read, create, update, delete: if signedInAs(uid)
+        && documentId == "recovery"
         && (
-          (resource.data.status == "active"
-            && request.resource.data.status == "trash"
-            && request.resource.data.deletedAt == request.time
-            && request.resource.data.purgeAt is timestamp
-            && request.resource.data.purgeAt > request.time
-            && request.resource.data.purgeAt <= request.time + duration.value(7, "d"))
-          ||
-          (resource.data.status == "trash"
-            && request.resource.data.status == "active"
-            && request.resource.data.purgeAt == null
-            && request.resource.data.deletedAt == null)
+          !("ownerUid" in request.resource.data)
+          || request.resource.data.ownerUid == uid
         );
-      allow delete: if false;
     }
 
     match /{document=**} {
