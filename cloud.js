@@ -37,7 +37,7 @@ Cloud.err=e=>{
   'auth/email-already-in-use':'That email already has an account. Sign in instead.',
   'auth/weak-password':'Password must be at least 6 characters.',
   'auth/missing-password':'Enter a password.',
-  'auth/operation-not-allowed':'Enable Email/Password in Firebase Authentication settings.',
+  'auth/operation-not-allowed':'Enable this sign-in provider in Firebase Authentication settings.',\n  'auth/popup-closed-by-user':'Google sign-in was cancelled.',\n  'auth/popup-blocked':'Allow popups for this website and try again.',\n  'auth/account-exists-with-different-credential':'This email already uses another sign-in method.',
   'auth/unauthorized-domain':'This domain is not authorized in Firebase Auth settings.',
   'auth/network-request-failed':'Network error — you are offline.',
   'auth/too-many-requests':'Too many attempts. Wait a moment and retry.'
@@ -53,6 +53,13 @@ Cloud.signUp=gate(async(email,password)=>{
  const {F,auth}=await ensureSdk();
  await F.createUserWithEmailAndPassword(auth,email,password);
  toast('Account created.','success');
+});
+Cloud.google=gate(async()=>{
+ const {F,auth}=await ensureSdk();
+ const provider=new F.GoogleAuthProvider();
+ provider.setCustomParameters({prompt:'select_account'});
+ await F.signInWithPopup(auth,provider);
+ toast('Signed in with Google.','success');
 });
 Cloud.signIn=gate(async(email,password)=>{
  if(!email||!password)throw Error('Enter email and password.');
@@ -79,7 +86,7 @@ function vAccount(){
  const u=Cloud.user;
  if(!u)return `<div class="card anim"><div class="sect-title">${ic('shield')}Firebase account</div>
   <p class="hint" style="margin-bottom:12px">Sign in to enable encrypted photo uploads. Your tracking, settings and photo index stay on this phone; they are not synced to Firebase.</p>
-  <form data-form="cloud-auth" novalidate>
+  <button class="btn primary block" type="button" data-action="cloud-google" style="margin-bottom:14px">Continue with Google</button>\n  <div class="hint" style="text-align:center;margin:0 0 12px">or use email and password</div>\n  <form data-form="cloud-auth" novalidate>
    <div class="field"><label>Email</label><input class="input" id="cloudEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
    <div class="field"><label>Password</label><input class="input" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required></div>
    <div class="btnrow"><button class="btn primary" type="submit">Sign in</button>
@@ -135,7 +142,7 @@ Cloud.settingsRows=()=>`<div class="card rowlist anim">
   _render();
  };
  addEventListener('hashchange',render);
- A['cloud-signout']=()=>Cloud.signOut();
+ A['cloud-google']=()=>Cloud.google();\n A['cloud-signout']=()=>Cloud.signOut();
  A['cloud-reset']=()=>{const e=$('#cloudEmail');Cloud.reset(e?e.value.trim():'')};
  A['cloud-signup']=()=>{const f=document.querySelector('[data-form="cloud-auth"]');if(f)Cloud.signUp(f.elements.email.value.trim(),f.elements.password.value)};
  F['cloud-auth']=form=>Cloud.signIn(form.elements.email.value.trim(),form.elements.password.value);
