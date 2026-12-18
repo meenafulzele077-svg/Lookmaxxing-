@@ -45,7 +45,7 @@
    const r=await fetch(m.secureUrl);if(!r.ok)throw Error('Encrypted photo download failed.');
    const cipher=await r.arrayBuffer(),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:this.un64(m.iv)},this.key,cipher);
    const blob=new Blob([plain],{type:m.contentType||'image/jpeg'});
-   await putPhoto(id,blob,{date:m.date,view:m.view,size:m.bytes||blob.size,name:m.name||'restored-photo'});
+   await oldPut(id,blob,{date:m.date,view:m.view,size:m.bytes||blob.size,name:m.name||'restored-photo'});
    if(m.date&&m.view){const rec=S().records.find(x=>x.date===m.date&&x.scope!=='unlimited')||S().records.find(x=>x.date===m.date&&x.scope==='unlimited');if(rec){rec.photos=rec.photos||{};rec.photos[m.view]=id}}
   },
   async sync(){
