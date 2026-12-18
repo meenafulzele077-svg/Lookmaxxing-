@@ -19,7 +19,7 @@ for(const f of list){const t=fs.readFileSync(path.join(root,f),'utf8');
 fs.writeFileSync(path.join(root,'HANDOVER-CODE.txt'),code.join('\n'));
 
 /* manifest + fix markers */
-const MARK=[['cloud.js',/firebase-auth\\.js/,'Firebase Auth only'],
+const MARK=[['cloud.js',/firebase-auth/,'Firebase Auth only'],
  ['photo-cloud.js',/AES-GCM/,'AES-GCM photo encryption'],
  ['photo-cloud.js',/migrateLegacy/,'safe legacy migration'],
  ['photo-cloud.js',/lookmaxing_unsigned/,'Cloudinary preset configured']];
