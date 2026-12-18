@@ -1163,7 +1163,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const t=e.target.closest('[data-inp]');if(!t)return;
  const h=I[t.dataset.inp];if(h)h(t,e)});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-inp]');if(!t)return;
- if(t.type==='file'||t.tagName==='SELECT'){const h=I[t.dataset.inp];if(h)h(t,e)}});
+ if(t.type==='file'||t.tagName==='SELECT'||t.dataset.inp==='notif-time'){const h=I[t.dataset.inp];if(h)h(t,e)}
+ if(t.dataset.inp==='notif-time'){
+  S().prefs.notif.time=App.ui.notifDraft.time;save();
+  if(window.LMNotifications&&window.Cloud&&window.Cloud.uid){
+   LMNotifications.savePreferences(S().prefs.notif).catch(err=>console.warn('Notification time cloud sync failed',err));
+  }
+ }
+});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;
  e.preventDefault();const h=F[f.dataset.form];if(h)h(f)});
 document.addEventListener('keydown',e=>{
