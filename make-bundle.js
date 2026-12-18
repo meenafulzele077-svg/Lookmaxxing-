@@ -30,7 +30,7 @@ const MARKERS=[
  ['index.html',/src="photo-cloud\\.js"/,'photo storage module loaded']
 ];
 function markerReport(){
- const lines=['===== FIX MARKERS (present = latest build) ====='];
+ const lines=['===== PHONE-ONLY ARCHITECTURE MARKERS ====='];
  MARKERS.forEach(([f,re,label])=>{
   const p=path.join(root,f);
   const ok=fs.existsSync(p)&&re.test(fs.readFileSync(p,'utf8'));
