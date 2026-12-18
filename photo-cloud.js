@@ -67,7 +67,14 @@
     const docs=await F.getDocs(F.collection(Cloud.sdk.db,'users',Cloud.uid,'photoAssets'));
     const remote=new Map(docs.docs.map(d=>[d.id,d.data()]));
     for(const [id,m] of remote){if(m.deleted)continue;if(!localIds.has(id)){try{await this.restore(id,m);restored++}catch(e){failed++;console.warn('Photo restore failed',id,e)}}}
-    for(const p of local){const m=remote.get(p.id);if(m&&!m.deleted)continue;try{if(await this.upload(p.id,p))uploaded++}catch(e){failed++;console.warn('Photo upload failed',p.id,e)}}
+    for(const p of local){const m=remote.get(p.id);
+     if(m?.deleted){
+      await oldDel([p.id]);const cached=URLS.get(p.id);if(cached)URL.revokeObjectURL(cached);URLS.delete(p.id);
+      let changed=false;for(const rec of S().records){for(const [view,pid] of Object.entries(rec.photos||{})){if(pid===p.id){delete rec.photos[view];changed=true}}}
+      if(changed){save();if(window.Cloud?.markDirty)Cloud.markDirty()}
+      continue;
+     }
+     if(m)continue;try{if(await this.upload(p.id,p))uploaded++}catch(e){failed++;console.warn('Photo upload failed',p.id,e)}}
     if(restored){save();if(window.Cloud?.markDirty)Cloud.markDirty();if(App.route==='data')render()}
     toast('Photo sync complete · '+uploaded+' uploaded · '+restored+' restored · '+failed+' failed.','info');
    }finally{this.busy=false}
