@@ -2,6 +2,7 @@
    Push delivery is handled by OneSignal; Firebase stores only owner-scoped preferences. */
 (function(){
 'use strict';
+window.OneSignalDeferred=window.OneSignalDeferred||[];
 const CDN='https://www.gstatic.com/firebasejs/10.12.2/';
 const APP_ID=String(window.LM_ONESIGNAL_APP_ID||'').trim();
 let oneSignalPromise=null;
@@ -60,7 +61,7 @@ async function loadPreferences(uid){
  const snap=await F.getDoc(F.doc(db,'users',uid,'notificationSettings','preferences'));
  if(!snap.exists())return;
  const data=snap.data();
- if(!window.App||!App.state||!App.state.prefs)return;
+ if(typeof App==='undefined'||!App.state||!App.state.prefs)return;
  App.state.prefs.notif=Object.assign({},App.state.prefs.notif,{
   master:!!data.master,quotes:!!data.quotes,reminders:!!data.reminders,
   progress:!!data.progress,offers:!!data.offers,time:data.time||'09:00'
@@ -105,7 +106,7 @@ if(window.Cloud){
  };
  if(Cloud.user)setUser(Cloud.user);
 }
-if(window.A){
+if(typeof A!=='undefined'){
  const oldEnable=A['notif-enable'];
  A['notif-enable']=()=>window.LMNotifications.enable().catch(e=>toast(e.message||'Could not enable notifications.','error'));
  A['notif-test']=()=>window.LMNotifications.test();
