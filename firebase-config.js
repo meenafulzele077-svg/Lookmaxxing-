@@ -1,5 +1,5 @@
-/* Public Firebase WEB identifiers (safe in frontend). Security = Auth + Firestore Rules.
-   measurementId intentionally omitted: Analytics is OFF (Spark/quota + minimal deps). */
+/* Public Firebase WEB identifiers (safe in frontend). Firebase is used for Authentication only.
+   No Firestore or Analytics runtime is included. */
 window.LM_FIREBASE_CONFIG = {
   apiKey: "AIzaSyBF7y-M8qYJW0Ew-92TtG-4LaRIYlSalT0",
   authDomain: "lookmaxxing-b34c6.firebaseapp.com",
@@ -10,3 +10,6 @@ window.LM_FIREBASE_CONFIG = {
 };
 
 
+
+// Public OneSignal App ID. Fill this after creating a Web Push app in OneSignal.
+window.LM_ONESIGNAL_APP_ID = "78472924-9829-4796-8b70-832a277630cc";

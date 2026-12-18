@@ -2,21 +2,17 @@
 
 | Pattern | Reason |
 |---|---|
-| `.env`, `.env.*` | Environment secrets. None exist; blocked preventively. |
+| `.env`, `.env.*` | Environment secrets. |
 | `*.pem`, `*.key`, `*.p12` | Private key material. |
-| `*service-account*.json` | Firebase Admin credentials. Never requested, never present. |
-| `.git-credentials`, `.firebase/` | Stored PAT / CLI session tokens (live in $HOME). |
-| `node_modules/` | No runtime dependencies used. |
-| `export/`, `lookmaxing-code-*.pdf/txt` | Generated bundles duplicating tracked source. |
-| `lookmaxing-backup-*.json` | Personal user data (profile, records, notes). |
-| `PUSH-INFO.txt`, `server.log`, `*.log` | Machine-specific runtime output. |
+| `*service-account*.json` | Firebase Admin credentials. |
+| `.git-credentials`, `.firebase/` | Local credentials and CLI session state. |
+| `node_modules/` | Installed dependencies. |
+| `export/`, generated source bundles | Duplicated build artifacts. |
+| `lookmaxing-backup-*.json` | Personal profile, progress and notes. |
+| `*.log` | Machine-specific runtime output. |
 
-## Intentionally INCLUDED
-`firebase-config.js` = Firebase **web** identifiers (apiKey, authDomain, projectId,
-storageBucket, messagingSenderId, appId). Public by design in every Firebase web app;
-access control is Firebase Auth + `firestore.rules`, not secrecy.
-Hardening recommended: restrict the API key by HTTP referrer; keep rules published.
+## Public client configuration
+`firebase-config.js` contains Firebase web identifiers. These are public client identifiers, not server secrets. Security depends on Firebase Authentication and authorized domains.
 
-## Redactions
-Owner email replaced with `<redacted-account>` in all docs.
-No passwords, tokens, Cloudinary secrets or service-account material exist in this tree.
+## Secrets
+Never commit a Cloudinary API secret, Firebase service-account file, private signing keystore or password. The unsigned Cloudinary upload preset is public by design and must be restricted in Cloudinary settings.

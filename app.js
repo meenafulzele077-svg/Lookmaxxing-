@@ -274,7 +274,12 @@ function vWelcome(){const p=S().profile;
    <div class="btnrow" style="margin-top:10px">
     <button class="btn ghost" data-action="demo-toggle">Explore demo</button>
     <button class="btn ghost" data-action="welcome-reset">Start over</button></div>`
-  :`<button class="btn primary block" data-action="welcome-start">Get Started ${ic('arrow-r')}</button>
+  :window.Cloud&&window.Cloud.user?`<p class="tag" style="font-size:14px">Google account connected. Create your profile to begin.</p>
+   <button class="btn primary block" data-action="welcome-start">${ic('arrow-r')} Get Started</button>
+   <button class="btn ghost block" data-action="cloud-signout" style="margin-top:10px">Sign out</button>`
+  :`<button class="btn primary block" data-action="cloud-google">${ic('shield')} Continue with Google</button>
+   <button class="btn ghost block" data-action="nav" data-route="account" style="margin-top:10px">Sign in with email</button>
+   <div class="hint" style="text-align:center;margin:12px 0 4px">Sign in first, then create your LookMaxing profile.</div>
    <button class="btn ghost block" data-action="demo-toggle" style="margin-top:10px">${ic('spark')} Explore with sample data</button>`}
   <div class="feats">
    <div class="feat">${ic('check')}3 tracking modes</div>
@@ -612,7 +617,7 @@ function vNotifications(){if(!App.ui.notifDraft)App.ui.notifDraft=JSON.parse(JSO
   <span class="box">${ic('check')}</span>${title}<small style="margin-left:auto;color:var(--muted);font-weight:500">${sub||''}</small></div>`;
  return `<div class="card anim">
   <div class="switchrow" style="padding-top:0"><div><b style="font-size:16px">Enable Notifications</b>
-   <span>In-app reminders are active now. System push arrives with the Android app.</span></div>
+   <span>Browser push can arrive even when the website is closed, if permission is allowed.</span></div>
    <button class="toggle ${d.master?'on':''}" data-action="notif-master" aria-label="Master toggle"></button></div>
   <div class="divider"></div>
   <div class="sect-title" style="font-size:14px">${ic('bell')}Notify me about</div>
@@ -623,10 +628,12 @@ function vNotifications(){if(!App.ui.notifDraft)App.ui.notifDraft=JSON.parse(JSO
    ${line('offers','Challenges & offers','new runs')}
    <div class="field" style="margin-top:14px"><label>Preferred time</label>
     <input class="input" type="time" id="notifTime" data-inp="notif-time" value="${esc(d.time)}"></div></div>
+  <button class="btn primary block" data-action="notif-enable" style="margin-top:12px">${ic('bell')} Enable browser push notifications</button>
+  <p class="hint" id="pushStatus" style="margin:8px 0">Push permission has not been requested on this browser.</p>
   <div class="btnrow" style="margin-top:8px">
-   <button class="btn ghost" data-action="notif-test">${ic('bell')} Send test</button>
+   <button class="btn ghost" data-action="notif-test">${ic('bell')} Show test notification</button>
    <button class="btn primary" data-action="notif-save">${ic('check')} Save Settings</button></div></div>
- <div class="encourage anim">${ic('info')}<div><b>How reminders work today</b><span>Open the app after your preferred time and an unlogged day triggers a reminder banner and bell dot. Nothing is sent to any server.</span></div></div>
+ <div class="encourage anim">${ic('info')}<div><b>About notifications</b><span>Push delivery uses a browser notification service. Your notification preferences sync to your signed-in Firebase account; your progress data remains on this phone.</span></div></div>
  ${footer()}`}
 function vSettings(){const p=S().profile;const n=S().prefs.notif;
  return `<div class="card anim"><div class="profile-head">
@@ -679,21 +686,28 @@ function vGoals(){const tr=S().tracks;const ci=challengeInfo();const lock=ci.sta
     <option value="60" ${tr.challenge.days===60?'selected':''}>60 days</option></select>
    ${lock?'<p class="hint">Length is locked during a run — restart the challenge to change it.</p>':''}</div>`)+
  card('unlimited','<p class="hint" style="margin-bottom:12px">Unlimited logs one session per day; the target stays at 1. Fully independent of Daily/Challenge.</p>')+footer()}
-function vData(){return `<div class="card anim"><div class="sect-title">${ic('db')}Private photo vault</div>
-  <div class="kv"><span>${ic('image')}Photos stored</span><b id="photoCount">…</b></div>
-  <div class="kv"><span>${ic('shield')}Space used (app total)</span><b id="storVal">…</b></div>
+function vData(){return `<div class="card anim"><div class="sect-title">${ic('shield')}Encrypted Cloudinary photo storage</div>
+  <p class="hint">Photos are encrypted on this phone before upload. Cloudinary stores ciphertext only. Firebase is used for sign-in only; it does not store your progress or photo index.</p>
+  <div class="btnrow"><button class="btn primary" data-action="nav" data-route="account">${ic('shield')} Firebase account</button>
+   <button class="btn ghost" data-action="photo-migrate">${ic('upload')} Migrate old photos</button></div>
+  <p class="hint" style="margin-top:10px">Existing photos are kept on this phone until each encrypted upload and local index save are verified. The encryption key stays on this phone. Clearing app/browser data or uninstalling can make cloud photos unrecoverable.</p></div>
+ <div class="card anim"><div class="sect-title">${ic('db')}Photo vault</div>
+  <div class="kv"><span>${ic('image')}Photos indexed</span><b id="photoCount">…</b></div>
+  <div class="kv"><span>${ic('shield')}Local app storage</span><b id="storVal">…</b></div>
   <div class="storage-bar"><i id="storBar" style="width:2%"></i></div>
-  <p class="hint">Originals are kept exactly as captured — no upscaling, no recompression. Download any original from its full-screen view.</p></div>
+  <p class="hint">Photo bytes are downloaded and decrypted in memory when viewed. Original files are not kept in the local photo database after successful migration.</p></div>
  <div class="card anim"><div class="sect-title">${ic('download')}Backup & restore</div>
-  <p class="hint" style="margin-bottom:12px">Export saves goals, records, notes & settings as JSON. Photo files stay in the device vault — download key originals separately from the gallery.</p>
+  <p class="hint" style="margin-bottom:12px">Export saves goals, records, notes and settings as JSON. It does not export photos or the phone-only encryption key. This is not a cross-device recovery system.</p>
   <div class="btnrow"><button class="btn primary" data-action="export">${ic('download')} Export backup</button>
    <button class="btn ghost" data-action="import-trigger">${ic('upload')} Import backup</button></div></div>
+ <div class="card anim"><div class="sect-title">${ic('info')}Cloud photo deletion</div>
+  <p class="hint">Removing a photo here deletes its local index and references. Cloudinary copies are not remotely deleted yet; secure remote deletion requires a trusted server endpoint.</p></div>
  <div class="card anim"><div class="sect-title">${ic('spark')}Sample data</div>
   <p class="hint" style="margin-bottom:12px">Demo mode is a separate sandbox with generated sample photos — your real data is untouched.</p>
   <button class="btn ${App.mode==='demo'?'danger':'soft'} block" data-action="demo-toggle">
    ${App.mode==='demo'?ic('x')+' Exit demo — back to my data':ic('spark')+' Explore demo with sample data'}</button></div>
  <div class="card danger-zone anim"><div class="sect-title">${ic('trash')}Danger zone</div>
-  <p class="hint" style="margin-bottom:12px">Erase this ${App.mode==='demo'?'demo':'real'} space: profile, records, notes and the photo vault. You get a short undo window.</p>
+  <p class="hint" style="margin-bottom:12px">Erase this ${App.mode==='demo'?'demo':'real'} space: profile, records, notes and local photo index. Cloudinary copies are not remotely deleted by this action.</p>
   <button class="btn danger block" data-action="reset-open">${ic('trash')} Reset ${App.mode==='demo'?'demo':'all'} data</button></div>
  ${footer()}`}
 async function fillStorage(){try{const ps=await allPhotos();
@@ -818,7 +832,7 @@ async function doImport(file){try{const text=await file.text();const data=JSON.p
   toast('Backup imported.','success',{label:'Undo',fn:runUndo})},false)}
  catch(e){toast('Could not read that JSON file.','error')}}
 function resetOpen(){openModal(`<h3>${ic('trash')}Reset ${App.mode==='demo'?'demo':'all'} data</h3>
-  <p class="sub">This erases the profile, every record, notes and all vault photos in this space. Type <b>RESET</b> to confirm.</p>
+  <p class="sub">This erases the profile, records, notes and local photo index. Cloudinary copies are not remotely deleted. Type <b>RESET</b> to confirm.</p>
   <div class="field"><input class="input" id="resetText" data-inp="reset-text" placeholder="Type RESET" autocomplete="off"></div>
   <button class="btn danger block" id="resetBtn" data-action="reset-run" disabled>${ic('trash')} Erase everything</button>`)}
 async function resetRun(){const snap=JSON.parse(JSON.stringify(S()));const mode=App.mode;
@@ -916,7 +930,7 @@ const A={
  'cal-next':()=>{App.ui.calM++;if(App.ui.calM>11){App.ui.calM=0;App.ui.calY++}render()},
  'open-day':t=>openDay(t.dataset.date),
  'day-delete':t=>{const date=t.dataset.date;const tr=S().activeTrack;const r=recFor(tr,date);if(!r)return;
-  confirmModal('Delete this entry?',`${fmtLong(date)} · ${r.count} ${esc(goalOf(tr).unit)} and its photos will be removed.`,'Delete',()=>{
+  confirmModal('Delete this entry?',`${fmtLong(date)} · ${r.count} ${esc(goalOf(tr).unit)} and its local photo references will be removed. Encrypted Cloudinary copies remain.`,'Delete',()=>{
    const snap=JSON.parse(JSON.stringify(r));const idx=S().records.indexOf(r);
    const orphans=Object.values(r.photos||{}).filter(p=>p&&!usedPhotoIds(r.id).has(p));
    S().records.splice(idx,1);save();render();schedulePurge(orphans);
@@ -1042,7 +1056,7 @@ const A={
  about:()=>openModal(`<svg class="about-logo" viewBox="0 0 100 100"><use href="#i-crown"/></svg>
   <h3 style="justify-content:center">LookMaxing</h3>
   <p class="sub" style="text-align:center">v1.1.0 · shared dayRecords · local-first</p>
-  <div class="kv"><span>${ic('shield')}Photos</span><b>Original quality, device-only</b></div>
+  <div class="kv"><span>${ic('shield')}Photos</span><b>Encrypted Cloudinary storage</b></div>
   <div class="kv"><span>${ic('db')}Records & settings</span><b>On-device storage</b></div>
   <div class="kv"><span>${ic('check')}Scoring / comparisons</span><b>None. Ever.</b></div>
   <p class="hint" style="text-align:center;margin-top:12px">Progress, not perfection. The only baseline that matters is your own yesterday.</p>`),
@@ -1133,7 +1147,7 @@ const I={
   const okType=(file.type&&file.type.startsWith('image/'))||/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name);
   if(!okType)return toast('Please choose an image file.','error');
   if(file.size>30*1024*1024)return toast('Image is over 30 MB — pick a smaller original.','error');
-  try{const pid=uid('p');await putPhoto(pid,file,{date:d.date,view:slot,size:file.size,name:file.name});
+  try{const pid=uid('p');await putPhoto(pid,file,{date:d.date,view:slot,scope:LMTracking.scopeOf(d.track),size:file.size,name:file.name});
    const old=d.photos[slot];d.photos[slot]=pid;
    if(old&&!usedPhotoIds().has(old)&&old!==pid)schedulePurge([old]);
    $('#slots').innerHTML=slotsHTML(d);fillPhotos($('#slots'));
@@ -1149,7 +1163,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const t=e.target.closest('[data-inp]');if(!t)return;
  const h=I[t.dataset.inp];if(h)h(t,e)});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-inp]');if(!t)return;
- if(t.type==='file'||t.tagName==='SELECT'){const h=I[t.dataset.inp];if(h)h(t,e)}});
+ if(t.type==='file'||t.tagName==='SELECT'||t.dataset.inp==='notif-time'){const h=I[t.dataset.inp];if(h)h(t,e)}
+ if(t.dataset.inp==='notif-time'){
+  S().prefs.notif.time=App.ui.notifDraft.time;save();
+  if(window.LMNotifications&&window.Cloud&&window.Cloud.uid){
+   LMNotifications.savePreferences(S().prefs.notif).catch(err=>console.warn('Notification time cloud sync failed',err));
+  }
+ }
+});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;
  e.preventDefault();const h=F[f.dataset.form];if(h)h(f)});
 document.addEventListener('keydown',e=>{
