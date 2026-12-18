@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto');
 const root=__dirname;
-const BASE=['index.html','styles.css','app.js','tracking.js','sync.js','cloud.js','photo-cloud.js','firebase-config.js',
- 'server.js','firestore.rules','firebase.json','.firebaserc','README.md','CURRENT-STATUS.md','REMAINING-WORK.md','TEST-REPORT.md','HANDOVER.md','EXCLUDED.md'];
+const BASE=['index.html','styles.css','app.js','tracking.js','cloud.js','photo-cloud.js','firebase-config.js',
+ 'server.js','.firebaserc','README.md','CURRENT-STATUS.md','REMAINING-WORK.md','TEST-REPORT.md','HANDOVER.md','EXCLUDED.md'];
 function srcFiles(){const o=BASE.filter(f=>fs.existsSync(path.join(root,f)));
  const td=path.join(root,'test');
  if(fs.existsSync(td))fs.readdirSync(td).filter(f=>f.endsWith('.js')).sort().forEach(f=>o.push('test/'+f));
@@ -19,9 +19,10 @@ for(const f of list){const t=fs.readFileSync(path.join(root,f),'utf8');
 fs.writeFileSync(path.join(root,'HANDOVER-CODE.txt'),code.join('\n'));
 
 /* manifest + fix markers */
-const MARK=[['sync.js',/function\s+sig\s*\(/,'signature diff'],['cloud.js',/appM\s*,\s*authM\s*,\s*fsM/,'3 SDK modules'],
- ['cloud.js',/removeEventListener\(\s*['"]hashchange['"]/,'hashchange rebound'],['cloud.js',/uidWS/,'session gate'],
- ['cloud.js',/applyGuest/,'hard sign-out'],['cloud.js',/curKeys/,'delete-loop prune']];
+const MARK=[['cloud.js',/firebase-auth\\.js/,'Firebase Auth only'],
+ ['photo-cloud.js',/AES-GCM/,'AES-GCM photo encryption'],
+ ['photo-cloud.js',/migrateLegacy/,'safe legacy migration'],
+ ['photo-cloud.js',/lookmaxing_unsigned/,'Cloudinary preset configured']];
 const man=['LOOKMAXING MANIFEST  '+new Date().toISOString(),''];
 list.concat(['HANDOVER-CODE.txt']).forEach(f=>{const b=fs.readFileSync(path.join(root,f));
  man.push(f+'  bytes='+b.length+'  sha256='+sha(b))});
