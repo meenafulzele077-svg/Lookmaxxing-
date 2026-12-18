@@ -1,114 +1,75 @@
 /* LookMaxing encrypted Cloudinary photo vault.
- * Client-side AES-GCM encryption; Cloudinary stores opaque raw ciphertext.
- * Requires existing Cloud + Firebase Firestore SDK and a dedicated unsigned raw upload preset.
- */
+   Ciphertext only is uploaded; recovery password is never stored or transmitted. */
 'use strict';
 (() => {
-  const CFG = Object.freeze({
-    cloudName: 'jwjxljxm',
-    uploadPreset: 'lookmaxing_unsigned',
-    iterations: 310000,
-    queueKey: 'lm.photoCloud.queue'
-  });
-  const Vault = {
-    key: null, uid: null, busy: false,
-    ready() { return !!(window.Cloud && Cloud.uid && Cloud.sdk && App.mode !== 'demo'); },
-    F() { if (!this.ready()) throw new Error('Sign in to your LookMaxing account first.'); return Cloud.sdk.F; },
-    bytesToB64(bytes) { let s=''; for (const b of new Uint8Array(bytes)) s+=String.fromCharCode(b); return btoa(s); },
-    b64ToBytes(s) { return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); },
-    async derive(password, salt) {
-      const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:CFG.iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-    },
-    configRef() { const F=this.F(); return F.doc(Cloud.sdk.db,'users',Cloud.uid,'photoVault','config'); },
-    async unlock() {
-      if (!this.ready()) throw new Error('Sign in before unlocking photo backup.');
-      const password = window.prompt('Enter or create your Photo Recovery Password (minimum 12 characters). It is never uploaded.');
-      if (password === null) return false;
-      if (password.length < 12) throw new Error('Use at least 12 characters for the Photo Recovery Password.');
-      const F=this.F(), ref=this.configRef(), snap=await F.getDoc(ref);
-      if (snap.exists()) {
-        const c=snap.data(), salt=this.b64ToBytes(c.salt), iv=this.b64ToBytes(c.checkIv);
-        const key=await this.derive(password,salt);
-        let check;
-        try { check=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,this.b64ToBytes(c.check)); }
-        catch (_) { throw new Error('That Photo Recovery Password is incorrect.'); }
-        if(new TextDecoder().decode(check)!=='LookMaxing photo vault v1') throw new Error('Photo vault verification failed.');
-        this.key=key; this.uid=Cloud.uid;
-      } else {
-        const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
-        const key=await this.derive(password,salt);
-        const check=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode('LookMaxing photo vault v1'));
-        await F.setDoc(ref,{v:1,kdf:'PBKDF2-SHA256',iterations:CFG.iterations,cipher:'AES-256-GCM',salt:this.bytesToB64(salt),checkIv:this.bytesToB64(iv),check:this.bytesToB64(check),updatedAt:Date.now()});
-        this.key=key; this.uid=Cloud.uid;
-      }
-      toast('Photo Recovery Password verified. Encrypted photo backup is unlocked on this device.','success');
-      await this.syncLocal();
-      return true;
-    },
-    locked() { return !this.key || this.uid !== (Cloud && Cloud.uid); },
-    queue() { try { return JSON.parse(localStorage.getItem(CFG.queueKey)||'[]'); } catch (_) { return []; } },
-    saveQueue(q) { localStorage.setItem(CFG.queueKey,JSON.stringify([...new Set(q)])); },
-    async upload(id, photo) {
-      if(this.locked() || !this.ready() || !photo || !photo.blob) return false;
-      const iv=crypto.getRandomValues(new Uint8Array(12));
-      const plain=await photo.blob.arrayBuffer();
-      const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,plain);
-      const form=new FormData();
-      form.append('upload_preset',CFG.uploadPreset);
-      form.append('public_id','lm_'+Cloud.uid+'_'+id);
-      form.append('file',new Blob([cipher],{type:'application/octet-stream'}),id+'.enc');
-      const response=await fetch('https://api.cloudinary.com/v1_1/'+CFG.cloudName+'/raw/upload',{method:'POST',body:form});
-      const result=await response.json();
-      if(!response.ok) throw new Error(result.error?.message || 'Cloudinary upload failed ('+response.status+').');
-      const F=this.F();
-      await F.setDoc(F.doc(Cloud.sdk.db,'users',Cloud.uid,'photoAssets',id),{
-        v:1,publicId:result.public_id,secureUrl:result.secure_url,iv:this.bytesToB64(iv),
-        contentType:photo.blob.type||'application/octet-stream',bytes:photo.blob.size||plain.byteLength,
-        cipherBytes:result.bytes||cipher.byteLength,updatedAt:Date.now(),deleted:false
-      });
-      return true;
-    },
-    async afterLocalPut(id) {
-      if(this.locked() || !this.ready()) { const q=this.queue();q.push(id);this.saveQueue(q);return; }
-      try { const photo=await getPhoto(id); await this.upload(id,photo); this.saveQueue(this.queue().filter(x=>x!==id)); }
-      catch(e) { const q=this.queue();q.push(id);this.saveQueue(q);console.warn('Photo cloud upload queued:',e); }
-    },
-    async syncLocal() {
-      if(this.locked() || !this.ready() || this.busy) return;
-      this.busy=true;
-      try {
-        const local=await allPhotos(), ids=[...new Set([...this.queue(),...local.map(p=>p.id)])];
-        for(const id of ids) {
-          const p=local.find(x=>x.id===id) || await getPhoto(id);
-          if(p) { try { await this.upload(id,p); this.saveQueue(this.queue().filter(x=>x!==id)); } catch(e) { console.warn('Photo upload deferred:',id,e); } }
-        }
-        toast('Photo backup check finished. Pending uploads: '+this.queue().length+'.','info');
-      } finally { this.busy=false; }
-    },
-    async download(id) {
-      if(this.locked() || !this.ready()) return null;
-      const F=this.F(), snap=await F.getDoc(F.doc(Cloud.sdk.db,'users',Cloud.uid,'photoAssets',id));
-      if(!snap.exists() || snap.data().deleted) return null;
-      const meta=snap.data(), response=await fetch(meta.secureUrl);
-      if(!response.ok) throw new Error('Could not download encrypted photo ('+response.status+').');
-      const encrypted=await response.arrayBuffer();
-      let plain;
-      try { plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:this.b64ToBytes(meta.iv)},this.key,encrypted); }
-      catch (_) { throw new Error('Photo decryption failed. Check the recovery password.'); }
-      return {id,blob:new Blob([plain],{type:meta.contentType||'image/jpeg'}),date:meta.date||null,view:meta.view||null,size:meta.bytes||plain.byteLength,name:meta.name||'restored-photo'};
-    },
-    async tombstone(id) {
-      if(!this.ready()) return;
-      try { const F=this.F(), ref=F.doc(Cloud.sdk.db,'users',Cloud.uid,'photoAssets',id), snap=await F.getDoc(ref);
-        if(snap.exists()) await F.setDoc(ref,{...snap.data(),deleted:true,updatedAt:Date.now()});
-      } catch(e) { console.warn('Photo metadata deletion deferred:',e); }
-    }
-  };
-  window.LMPhotoCloud=Vault;
-  const oldOnAuth=Cloud.onAuth;
-  Cloud.onAuth=async function(user) {
-    if(!user) { Vault.key=null; Vault.uid=null; }
-    return oldOnAuth.call(Cloud,user);
-  };
+ const C={cloudName:'jwjxljxm',preset:'lookmaxing_unsigned',iterations:310000};
+ const V={
+  key:null,uid:null,busy:false,
+  ready(){return !!(window.Cloud&&Cloud.uid&&Cloud.sdk&&App.mode!=='demo')},
+  F(){if(!this.ready())throw Error('Sign in to your LookMaxing account first.');return Cloud.sdk.F},
+  b64(a){let s='';new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s)},
+  un64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))},
+  async derive(p,s){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:C.iterations,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])},
+  ref(path,id){const F=this.F();return F.doc(Cloud.sdk.db,'users',Cloud.uid,path,id)},
+  async unlock(){
+   if(!this.ready())throw Error('Sign in to Firebase first.');
+   const p=prompt('Enter or create your Photo Recovery Password (12+ characters). Keep it safe; it cannot be reset.');
+   if(p===null)return false;if(p.length<12)throw Error('Use at least 12 characters.');
+   const F=this.F(),r=this.ref('photoVault','config'),snap=await F.getDoc(r);
+   if(snap.exists()){
+    const c=snap.data(),k=await this.derive(p,this.un64(c.salt));
+    try{const v=await crypto.subtle.decrypt({name:'AES-GCM',iv:this.un64(c.checkIv)},k,this.un64(c.check));if(new TextDecoder().decode(v)!=='LookMaxing photo vault v1')throw 0}
+    catch(_){throw Error('Incorrect Photo Recovery Password.')}
+    this.key=k;
+   }else{
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await this.derive(p,salt);
+    const check=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode('LookMaxing photo vault v1'));
+    await F.setDoc(r,{v:1,kdf:'PBKDF2-SHA256',iterations:C.iterations,cipher:'AES-256-GCM',salt:this.b64(salt),checkIv:this.b64(iv),check:this.b64(check),updatedAt:Date.now()});
+    this.key=k;
+   }
+   this.uid=Cloud.uid;toast('Encrypted photo vault unlocked.','success');await this.sync();return true;
+  },
+  locked(){return !this.key||this.uid!==Cloud.uid},
+  async upload(id,p){
+   if(this.locked()||!this.ready()||!p?.blob)return false;
+   const iv=crypto.getRandomValues(new Uint8Array(12)),plain=await p.blob.arrayBuffer();
+   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,plain);
+   const f=new FormData();f.append('upload_preset',C.preset);f.append('public_id','lm_'+Cloud.uid+'_'+id);
+   f.append('file',new Blob([cipher],{type:'application/octet-stream'}),id+'.enc');
+   const res=await fetch('https://api.cloudinary.com/v1_1/'+C.cloudName+'/raw/upload',{method:'POST',body:f});
+   const data=await res.json();if(!res.ok)throw Error(data.error?.message||'Cloudinary upload failed: '+res.status);
+   const F=this.F();await F.setDoc(this.ref('photoAssets',id),{v:1,publicId:data.public_id,secureUrl:data.secure_url,iv:this.b64(iv),contentType:p.blob.type||'image/jpeg',bytes:p.blob.size||plain.byteLength,date:p.date||null,view:p.view||null,name:p.name||null,updatedAt:Date.now(),deleted:false});
+   return true;
+  },
+  async restore(id,m){
+   const r=await fetch(m.secureUrl);if(!r.ok)throw Error('Encrypted photo download failed.');
+   const cipher=await r.arrayBuffer(),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:this.un64(m.iv)},this.key,cipher);
+   const blob=new Blob([plain],{type:m.contentType||'image/jpeg'});
+   await putPhoto(id,blob,{date:m.date,view:m.view,size:m.bytes||blob.size,name:m.name||'restored-photo'});
+   if(m.date&&m.view){const rec=S().records.find(x=>x.date===m.date&&x.scope!=='unlimited')||S().records.find(x=>x.date===m.date&&x.scope==='unlimited');if(rec){rec.photos=rec.photos||{};rec.photos[m.view]=id}}
+  },
+  async sync(){
+   if(this.locked()||!this.ready()||this.busy)return;
+   this.busy=true;let uploaded=0,restored=0,failed=0;
+   try{
+    const F=this.F(),local=await allPhotos(),localIds=new Set(local.map(p=>p.id));
+    const docs=await F.getDocs(F.collection(Cloud.sdk.db,'users',Cloud.uid,'photoAssets'));
+    const remote=new Map(docs.docs.map(d=>[d.id,d.data()]));
+    for(const [id,m] of remote){if(m.deleted)continue;if(!localIds.has(id)){try{await this.restore(id,m);restored++}catch(e){failed++;console.warn('Photo restore failed',id,e)}}}
+    for(const p of local){const m=remote.get(p.id);if(m&&!m.deleted)continue;try{if(await this.upload(p.id,p))uploaded++}catch(e){failed++;console.warn('Photo upload failed',p.id,e)}}
+    if(restored){save();if(window.Cloud?.markDirty)Cloud.markDirty();if(App.route==='data')render()}
+    toast('Photo sync complete · '+uploaded+' uploaded · '+restored+' restored · '+failed+' failed.','info');
+   }finally{this.busy=false}
+  },
+  async deleted(ids){if(!this.ready())return;const F=this.F();for(const id of ids){try{const r=this.ref('photoAssets',id),s=await F.getDoc(r);if(s.exists())await F.setDoc(r,{...s.data(),deleted:true,updatedAt:Date.now()})}catch(e){console.warn('Photo deletion metadata failed',id,e)}}}
+ };
+ window.LMPhotoCloud=V;
+ const oldAuth=Cloud.onAuth;
+ Cloud.onAuth=async function(u){if(!u){V.key=null;V.uid=null}return oldAuth.call(Cloud,u)};
+ A['photo-unlock']=async()=>{try{await V.unlock()}catch(e){toast(e.message||'Photo vault failed.','error')}};
+ const oldPut=putPhoto;
+ putPhoto=async function(id,blob,meta){await oldPut(id,blob,meta);if(V.locked())return;try{await V.upload(id,{blob,...meta})}catch(e){console.warn(e);toast('Photo saved locally; cloud upload will retry when you unlock the vault.','info')}};
+ const oldDel=delPhotos;
+ delPhotos=async function(ids){await oldDel(ids);await V.deleted(ids)};
+ addEventListener('online',()=>{if(!V.locked())V.sync().catch(e=>console.warn(e))});
 })();
